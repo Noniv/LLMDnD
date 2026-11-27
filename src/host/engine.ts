@@ -719,7 +719,11 @@ export class HostEngine {
       if (d.feed.length > 120) d.feed.splice(0, d.feed.length - 120);
       for (const l of [...t1.npc_lines, ...(t2?.npc_lines ?? [])]) {
         const n = d.npcs[l.npcId];
-        if (n) { n.known = true; n.lastMood = l.mood; }
+        if (n) {
+          n.known = true;
+          n.lastMood = l.mood;
+          n.said = [...(n.said ?? []), l.line].slice(-4);
+        }
       }
       d.suggestions = Object.fromEntries((final.suggestions.length ? final.suggestions : t1.suggestions).map((x) => [x.heroId, x.options.slice(0, 3)]));
       for (const m of [...t1.memory, ...(t2?.memory ?? [])].slice(0, 5)) {
@@ -731,7 +735,8 @@ export class HostEngine {
         d.chronicle.memory.sort((a, b) => b.importance - a.importance || b.beat - a.beat);
         d.chronicle.memory.length = 80;
       }
-      d.chronicle.recent.push({ inputs: inputs.map((i) => describeIntent(i, d as GameState)).join(' · ') || '(scene)', narration });
+      const speech = [...t1.npc_lines, ...(t2?.npc_lines ?? [])].map((l) => `${this.campaign.npcs.find((n) => n.id === l.npcId)?.name ?? l.npcId}: “${l.line}”`).join(' · ');
+      d.chronicle.recent.push({ inputs: inputs.map((i) => describeIntent(i, d as GameState)).join(' · ') || '(scene)', narration, speech: speech || undefined });
       if (d.chronicle.recent.length > 10) d.chronicle.recent.splice(0, d.chronicle.recent.length - 10);
       if (!d.combat.active || final.scene.mood !== 'calm') d.scene.mood = d.combat.active ? 'combat' : final.scene.mood;
       d.scene.threat = final.scene.threat;

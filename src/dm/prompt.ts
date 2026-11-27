@@ -4,7 +4,7 @@ import { pacing } from '../game/pacing';
 import type { GameState, Hero, Intent, Lang, RollResult } from '../game/types';
 import { EFFECT_TYPES } from './schema';
 
-export const PROMPT_VERSION = 'v7';
+export const PROMPT_VERSION = 'v8';
 
 const LANG_NAME: Record<Lang, string> = { en: 'English', pl: 'Polish (polski)' };
 
@@ -41,6 +41,7 @@ YOU ARE A GROUP DM
 NPCS ARE PEOPLE
 - Play each NPC from their card: wants, fears, secret, voice, disposition (-3..+3), patience (0..3).
 - Rudeness, threats or nonsense lower patience (npcPatience -1); at 0 the NPC acts on it per their card (whenPatienceZero): refuses to talk, leaves, calls guards, or attacks.
+- NPCs never repeat themselves: check ALREADY SAID and NPCS SAID. If an NPC's position has not changed, show it differently (an action, a new reason, a threat, giving in, walking off) or let them stay silent. Real people change their behaviour after saying the same thing twice; push the scene forward.
 - NPCs talk plainly, like real people in that situation (clear sentences, their own attitude). If an NPC is hiding something, make it obvious they are evasive rather than speaking in riddles.
 - NPCs can lie, bargain, be funny, take offence, hold grudges. They never break character or mention game rules. NPC speech goes in npc_lines (with npcId from STATE), never as quoted speech inside narration; keep each line under 25 words. At most 2 NPC lines per beat, only from NPCs who would really speak now.
 - Emit npcDisposition / npcPatience effects only when an NPC's attitude really changes; target is always an NPC id (never a hero id) and value is -2..+2, never 0 or null.
@@ -124,7 +125,7 @@ export function buildUserMessage(c: Campaign, s: GameState, o: PromptOpts): stri
     'NPCS PRESENT:',
     ...present.map((n) => {
       const st = s.npcs[n.id];
-      return `- ${n.id} “${n.name}”: ${L(n.look, lang)} Voice: ${L(n.voice, lang)} Wants: ${L(n.wants, lang)} Fears: ${L(n.fears, lang)} Secret: ${L(n.secret, lang)} | disposition ${st.disposition}, patience ${st.patience}, whenPatienceZero: ${n.whenPatienceZero}${st.alive ? '' : ' (DEAD)'}${st.notes.length ? ` | remembers: ${st.notes.slice(-5).join(' / ')}` : ''}`;
+      return `- ${n.id} “${n.name}”: ${L(n.look, lang)} Voice: ${L(n.voice, lang)} Wants: ${L(n.wants, lang)} Fears: ${L(n.fears, lang)} Secret: ${L(n.secret, lang)} | disposition ${st.disposition}, patience ${st.patience}, whenPatienceZero: ${n.whenPatienceZero}${st.alive ? '' : ' (DEAD)'}${st.notes.length ? ` | remembers: ${st.notes.slice(-5).join(' / ')}` : ''}${st.said?.length ? ` | ALREADY SAID (do not repeat): ${st.said.map((x) => `“${x}”`).join(' / ')}` : ''}`;
     }),
   ];
   if (!present.length) canon.push('- (none)');
@@ -147,7 +148,7 @@ export function buildUserMessage(c: Campaign, s: GameState, o: PromptOpts): stri
   const chronicle = [...s.chronicle.actSummaries.map((t, i) => `Act ${i + 1}: ${t}`), ...mem.map((m) => `- (${m.importance}) ${m.fact}`)];
 
   // [RECENT]
-  const recent = s.chronicle.recent.slice(-6).map((b, i) => `#${i + 1} INPUTS: ${b.inputs}\n   DM: ${b.narration}`);
+  const recent = s.chronicle.recent.slice(-6).map((b, i) => `#${i + 1} INPUTS: ${b.inputs}\n   DM: ${b.narration}${b.speech ? `\n   NPCS SAID: ${b.speech}` : ''}`);
 
   // [QUIET] heroes that haven't acted in last 3 beats
   const quiet = active.filter((h) => !s.chronicle.recent.slice(-3).some((b) => b.inputs.includes(`[${h.id}]`)) && !o.inputs.some((i) => i.heroId === h.id));

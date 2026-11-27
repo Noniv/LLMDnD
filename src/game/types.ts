@@ -129,6 +129,7 @@ export type NpcState = {
   lastMood?: string;
   hp?: { cur: number; max: number };
   notes: string[]; // memory facts tied to this NPC
+  said?: string[]; // last lines this NPC spoke, newest last (so the DM does not repeat them)
 };
 
 export type Mood = 'calm' | 'tense' | 'dread' | 'combat' | 'wonder' | 'comic';
@@ -254,7 +255,7 @@ export type GameState = {
   beat: { n: number; status: BeatStatus; intents: Intent[]; firstIntentAt?: number; waitingFor: string[] };
   pendingRolls: PendingRoll[];
   feed: FeedEntry[];
-  chronicle: { actSummaries: string[]; memory: Memory[]; recent: { inputs: string; narration: string }[] };
+  chronicle: { actSummaries: string[]; memory: Memory[]; recent: { inputs: string; narration: string; speech?: string }[] };
   suggestions: Record<string, string[]>;
   settings: Settings;
   paused: boolean;
