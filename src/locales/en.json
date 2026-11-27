@@ -342,7 +342,9 @@
   "dm": {
     "fallback": "The moment hangs. Something shifts in the dark, waiting for you to act.",
     "fallbackOutcome": "The dice have spoken; the world turns on.",
-    "error": "The DM lost the thread. Try again, or the host can reroll the beat."
+    "error": "The DM lost the thread. Try again, or the host can reroll the beat.",
+    "failed": "The game master could not answer. Your moves are kept: send another, or the host can tap Resolve now.",
+    "failedHost": "DM error: {{error}}. Check the model and provider in Table settings → Advanced."
   },
   "gm": {
     "title": "Game master tools",

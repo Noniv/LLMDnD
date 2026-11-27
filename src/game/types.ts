@@ -170,6 +170,7 @@ export type Intent = {
   itemId?: string;
   roll?: RollResult; // pre-resolved (attacks)
   note?: string; // engine-resolved summary (e.g. "healed 6")
+  auto?: boolean; // added by the engine (e.g. hesitation), not by a player
 };
 
 export type FeedEntry =

@@ -5,6 +5,11 @@ export const DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash-1017';
 export const DEFAULT_PROVIDER = 'wafer/us';
 const URL = 'https://openrouter.ai/api/v1/chat/completions';
 
+/** Model+provider pairs that reject "reasoning off" (e.g. GLM 5.3 Flash on Wafer): use low reasoning for them. */
+const reasoningRequired = new Set<string>();
+const routeKey = (model?: string, provider?: string) => `${model ?? DEFAULT_MODEL}@${provider ?? DEFAULT_PROVIDER}`;
+export const isReasoningRequiredError = (text: string) => /reasoning/i.test(text) && /(mandatory|cannot be disabled|required|must be enabled)/i.test(text);
+
 export type Usage = { prompt_tokens: number; completion_tokens: number; cost?: number; prompt_tokens_details?: { cached_tokens?: number } };
 
 export type CallOpts = {
@@ -44,6 +49,16 @@ export function extractNarration(buf: string): string {
   }
 }
 
+/** OpenRouter error bodies are JSON; show just the message. */
+export function readableError(txt: string): string {
+  try {
+    const j = JSON.parse(txt);
+    return String(j?.error?.message ?? txt).slice(0, 300);
+  } catch {
+    return txt.slice(0, 300);
+  }
+}
+
 function stripFences(s: string) {
   const t = s.trim();
   if (t.startsWith('```')) return t.replace(/^```(?:json)?/, '').replace(/```$/, '').trim();
@@ -69,7 +84,8 @@ export async function callDm(o: CallOpts): Promise<CallResult> {
     ],
     usage: { include: true },
   };
-  if (o.reasoning === 'low') body.reasoning = { effort: 'low', exclude: true };
+  const wantLow = o.reasoning === 'low' || reasoningRequired.has(routeKey(o.model, o.provider));
+  if (wantLow) body.reasoning = { effort: 'low', exclude: true };
   else body.reasoning = { enabled: false, exclude: true };
   if (o.schema !== false) body.response_format = { type: 'json_schema', json_schema: { name: 'dm_turn', strict: true, schema: DM_TURN_JSON_SCHEMA } };
   else body.response_format = { type: 'json_object' };
@@ -92,7 +108,13 @@ export async function callDm(o: CallOpts): Promise<CallResult> {
     });
     if (!res.ok || !res.body) {
       const txt = await res.text().catch(() => '');
-      return { ok: false, raw: txt, error: `HTTP ${res.status}: ${txt.slice(0, 300)}`, totalMs: performance.now() - t0 };
+      clearTimeout(timer);
+      // some endpoints refuse to switch reasoning off: remember that and try once more with low reasoning
+      if (res.status === 400 && !wantLow && isReasoningRequiredError(txt)) {
+        reasoningRequired.add(routeKey(o.model, o.provider));
+        return callDm({ ...o, reasoning: 'low' });
+      }
+      return { ok: false, raw: txt, error: `HTTP ${res.status}: ${readableError(txt)}`, totalMs: performance.now() - t0 };
     }
     const reader = res.body.getReader();
     const dec = new TextDecoder();
@@ -169,24 +191,33 @@ export async function checkKey(apiKey: string): Promise<{ ok: boolean; remaining
 
 /** Plain text call (recap, act summary, epilogue fates). */
 export async function callText(o: { apiKey: string; model?: string; provider?: string; system: string; user: string; maxTokens?: number; json?: boolean }): Promise<{ text: string; cost: number }> {
-  const res = await fetch(URL, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${o.apiKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://grimtable.app', 'X-Title': 'Grimtable' },
-    body: JSON.stringify({
-      model: o.model ?? DEFAULT_MODEL,
-      provider: { order: [o.provider ?? DEFAULT_PROVIDER], allow_fallbacks: true },
-      temperature: 0.7,
-      max_tokens: o.maxTokens ?? 500,
-      reasoning: { enabled: false, exclude: true },
-      messages: [
-        { role: 'system', content: o.system },
-        { role: 'user', content: o.user },
-      ],
-      ...(o.json ? { response_format: { type: 'json_object' } } : {}),
-      usage: { include: true },
-    }),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const send = (reasoning: Record<string, unknown>) =>
+    fetch(URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${o.apiKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://grimtable.app', 'X-Title': 'Grimtable' },
+      body: JSON.stringify({
+        model: o.model ?? DEFAULT_MODEL,
+        provider: { order: [o.provider ?? DEFAULT_PROVIDER], allow_fallbacks: true },
+        temperature: 0.7,
+        max_tokens: o.maxTokens ?? 500,
+        reasoning,
+        messages: [
+          { role: 'system', content: o.system },
+          { role: 'user', content: o.user },
+        ],
+        ...(o.json ? { response_format: { type: 'json_object' } } : {}),
+        usage: { include: true },
+      }),
+    });
+  const key = routeKey(o.model, o.provider);
+  let res = await send(reasoningRequired.has(key) ? { effort: 'low', exclude: true } : { enabled: false, exclude: true });
+  if (res.status === 400 && !reasoningRequired.has(key)) {
+    const txt = await res.text().catch(() => '');
+    if (!isReasoningRequiredError(txt)) throw new Error(`HTTP 400: ${readableError(txt)}`);
+    reasoningRequired.add(key);
+    res = await send({ effort: 'low', exclude: true });
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${readableError(await res.text().catch(() => ''))}`);
   const j = await res.json();
   return { text: j.choices?.[0]?.message?.content ?? '', cost: j.usage?.cost ?? 0 };
 }

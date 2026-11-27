@@ -155,6 +155,35 @@ describe('host engine (headless)', () => {
     engine.dispose();
   });
 
+  it('a failed DM call shows an error line and keeps the moves', async () => {
+    const engine = new HostEngine({
+      campaign: drownedBell,
+      settings,
+      dm: async () => ({ ok: false, raw: '', error: 'HTTP 400: Reasoning is mandatory', totalMs: 1, attempts: 2, cost: 0 }),
+      text: async () => ({ text: '', cost: 0 }),
+      msg: (k) => k,
+      rng: seededRng(3),
+      hostPlayerId: 'host',
+      timing: { BEAT_WINDOW_MS: 5, COMBAT_WINDOW_MS: 5, ALL_IN_DEBOUNCE_MS: 1, ROLL_TIMEOUT_MS: 5 },
+    });
+    const loop = new LoopbackTransport();
+    engine.attach(loop);
+    const send = loop.connect('host', () => {});
+    send({ t: 'hello', v: 1, playerId: 'host', name: 'H', app: '0.1.0' });
+    await tick();
+    send({ t: 'claim', v: 1, heroId: 'brann' });
+    await tick();
+    await engine.begin();
+    send({ t: 'intent', v: 1, kind: 'do', text: 'I open the coffin.' });
+    for (let w = 0; w < 50 && engine.state.dmStatus !== 'error'; w++) await tick(10);
+    await tick(20);
+    expect(engine.state.feed.at(-1)?.kind).toBe('system');
+    expect(engine.state.feed.some((f) => f.kind === 'beat' && f.narration === 'dm.fallback')).toBe(false);
+    expect(engine.state.beat.status).toBe('collecting');
+    expect(engine.state.beat.intents.map((i) => i.text)).toEqual(['I open the coffin.']);
+    engine.dispose();
+  });
+
   it('prompt stays under 8k tokens at beat 150 (synthetic)', () => {
     const { engine } = setup();
     engine.mutate((d) => {

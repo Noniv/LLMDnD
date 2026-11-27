@@ -22,6 +22,8 @@ const ONLY = arg('only')?.split(',').map(Number);
 const TEMP = Number(arg('temp', '0.85'));
 const REASONING = (arg('reasoning', 'off') as 'off' | 'low');
 const LABEL = arg('label', PROMPT_VERSION)!;
+const MODEL = arg('model');
+const PROVIDER = arg('provider');
 const BUDGET = 0.8;
 
 const msg = (k: string, p?: Record<string, string | number>) => `${k}${p ? JSON.stringify(p) : ''}`;
@@ -43,7 +45,7 @@ for (let run = 1; run <= RUNS; run++) {
       if (spent > BUDGET) { console.log('Budget guard hit, stopping.'); break; }
       const beat = sc.beats[b];
       const user = buildUserMessage(campaign, s, { inputs: beat.inputs, xcard: beat.xcard });
-      const r = await callDmWithRetry({ apiKey, system, user, temperature: TEMP, reasoning: REASONING });
+      const r = await callDmWithRetry({ apiKey, system, user, temperature: TEMP, reasoning: REASONING, model: MODEL, provider: PROVIDER });
       spent += r.cost;
       const row: Row = { scenario: sc.id, run, beat: b + 1, ok: r.ok, attempts: r.attempts, err: r.error, words: r.turn ? words(r.turn.narration) : 0, ttft: r.ttftMs, total: r.totalMs, inTok: r.usage?.prompt_tokens ?? estimateTokens(system + user), outTok: r.usage?.completion_tokens ?? 0, cost: r.cost, rolls: r.turn?.rolls.length ?? 0, illegal: 0, effects: r.turn?.effects.filter((e) => !isEmptyEffect(e)).length ?? 0, checkErrors: [], narration: r.turn?.narration ?? '' };
       if (r.turn) {

@@ -344,7 +344,9 @@
   "dm": {
     "fallback": "Chwila zawisa w powietrzu. Coś porusza się w ciemności, czekając, aż zrobicie krok.",
     "fallbackOutcome": "Kości przemówiły; świat toczy się dalej.",
-    "error": "MG zgubił wątek. Spróbujcie jeszcze raz albo gospodarz może powtórzyć takt."
+    "error": "MG zgubił wątek. Spróbujcie jeszcze raz albo gospodarz może powtórzyć takt.",
+    "failed": "MG nie odpowiedział. Wasze ruchy zostały zachowane: wyślijcie kolejny albo gospodarz może wybrać „Rozstrzygnij teraz”.",
+    "failedHost": "Błąd MG: {{error}}. Sprawdź model i dostawcę w Ustawieniach stołu → Zaawansowane."
   },
   "gm": {
     "title": "Narzędzia mistrza gry",

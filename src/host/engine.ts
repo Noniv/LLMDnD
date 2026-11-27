@@ -503,7 +503,7 @@ export class HostEngine {
     const inputs = [...s.beat.intents];
     if (s.combat.active) {
       // absent heroes hesitate (defend)
-      for (const id of this.waitingFor(s)) inputs.push({ id: nid('i'), heroId: id, kind: 'defend', text: this.o.msg('intent.hesitate') });
+      for (const id of this.waitingFor(s)) inputs.push({ id: nid('i'), heroId: id, kind: 'defend', text: this.o.msg('intent.hesitate'), auto: true });
     }
     if (!inputs.length) return;
     void this.runBeat(inputs);
@@ -540,7 +540,11 @@ export class HostEngine {
       const r1 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, xcard, extra }), onNarration: (t) => stream(t) });
       clearTimeout(slowTimer);
       this.mutate((d) => { d.cost += r1.cost; d.dmStatus = r1.ok ? 'ok' : 'error'; });
-      const turn1: DmTurn = r1.turn ?? fallbackTurn(this.o.msg('dm.fallback'));
+      if (!r1.ok || !r1.turn) {
+        this.dmFailed(inputs, r1.error ?? 'unknown error');
+        return;
+      }
+      const turn1: DmTurn = r1.turn;
       stream(turn1.narration, true);
 
       let rollResults: RollResult[] = [];
@@ -579,6 +583,21 @@ export class HostEngine {
       this.queued = [];
       for (const i of q) this.addIntent(i);
     }
+  }
+
+  /** The DM could not answer: say so plainly, tell the host why, and keep the players' moves for a retry. */
+  private dmFailed(inputs: Intent[], error: string) {
+    this.o.log?.('DM call failed', error);
+    this.mutate((d) => {
+      d.dmStatus = 'error';
+      d.feed.push({ kind: 'system', id: nid('f'), text: this.o.msg('dm.failed'), ts: Date.now() });
+      d.beat.status = 'collecting';
+      d.beat.intents = inputs.filter((i) => !i.auto);
+      d.beat.firstIntentAt = undefined;
+      d.beat.waitingFor = this.waitingFor(d as GameState);
+    });
+    this.broadcast({ t: 'dmStream', v: 1, beat: this.state.beat.n, text: '', done: true });
+    for (const p of this.state.players.filter((x) => x.isHost)) this.sendToPlayer(p.playerId, { t: 'toast', v: 1, text: this.o.msg('dm.failedHost', { error: error.slice(0, 220) }), tone: 'error' });
   }
 
   private applyTurnEffects(effects: Effect[], beatN: number) {
