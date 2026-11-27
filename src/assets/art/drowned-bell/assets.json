@@ -1,0 +1,596 @@
+[
+  {
+    "id": "db-cover",
+    "type": "cover",
+    "alt": {
+      "en": "A great bronze bell hangs in chains beneath dark water; above the waves a tiny fishing village and a lighthouse stand on the cliff under a crescent moon.",
+      "pl": "Wielki brązowy dzwon wisi na łańcuchach pod ciemną wodą; nad falami, na klifie, stoją maleńka wioska rybacka i latarnia morska pod sierpem księżyca."
+    },
+    "tags": [
+      "drowned-bell",
+      "bell",
+      "sea",
+      "village",
+      "lighthouse",
+      "moon"
+    ]
+  },
+  {
+    "id": "db-plate-graveyard",
+    "type": "plate",
+    "alt": {
+      "en": "A cliff-top graveyard at dusk: leaning gravestones, a bare tree, an open grave beside a mound of earth and a plain coffin on trestles, with the sea beyond.",
+      "pl": "Cmentarz na szczycie klifu o zmierzchu: przechylone nagrobki, nagie drzewo, otwarty grób obok kopca ziemi i prosta trumna na kozłach, a za nimi morze."
+    },
+    "tags": [
+      "drowned-bell",
+      "graveyard",
+      "cliff",
+      "dusk",
+      "coffin",
+      "sea"
+    ]
+  },
+  {
+    "id": "db-plate-square",
+    "type": "plate",
+    "alt": {
+      "en": "A tiny village square at night: a stone well, fish hanging on drying racks, crooked houses with lit windows and the chapel spire rising behind.",
+      "pl": "Maleńki rynek wioski nocą: kamienna studnia, ryby suszące się na stojakach, krzywe domy z oświetlonymi oknami i wznosząca się za nimi wieża kaplicy."
+    },
+    "tags": [
+      "drowned-bell",
+      "village",
+      "square",
+      "well",
+      "night"
+    ]
+  },
+  {
+    "id": "db-plate-tavern",
+    "type": "plate",
+    "alt": {
+      "en": "Inside The Gull's Rest tavern: low beams, a fishing net and lanterns hanging from the ceiling, a round porthole window, barrels, and a gull perched on the bar.",
+      "pl": "Wnętrze tawerny „Mewia Przystań”: niskie belki, sieć rybacka i latarnie zwisające z sufitu, okrągłe okienko, beczki i mewa siedząca na kontuarze."
+    },
+    "tags": [
+      "drowned-bell",
+      "tavern",
+      "interior",
+      "gull",
+      "lanterns"
+    ]
+  },
+  {
+    "id": "db-plate-chapel",
+    "type": "plate",
+    "alt": {
+      "en": "A small stone chapel: candles burn on the altar beneath a tall sea-glass window, and a bell rope hangs from the empty belfry above the pews.",
+      "pl": "Mała kamienna kaplica: na ołtarzu pod wysokim witrażem z morskiego szkła płoną świece, a nad ławkami z pustej dzwonnicy zwisa sznur dzwonu."
+    },
+    "tags": [
+      "drowned-bell",
+      "chapel",
+      "interior",
+      "candles",
+      "rope"
+    ]
+  },
+  {
+    "id": "db-plate-netloft",
+    "type": "plate",
+    "alt": {
+      "en": "A net-loft over the harbour: nets hang from the rafters, shells are strung on twine, a cot stands by the wall and a window looks out on the moonlit sea.",
+      "pl": "Strych na sieci nad portem: sieci zwisają z krokwi, muszle nanizane są na sznurki, pod ścianą stoi prycza, a okno wychodzi na morze w świetle księżyca."
+    },
+    "tags": [
+      "drowned-bell",
+      "net-loft",
+      "interior",
+      "nets",
+      "window",
+      "sea"
+    ]
+  },
+  {
+    "id": "db-plate-lighthouse",
+    "type": "plate",
+    "alt": {
+      "en": "The lighthouse on its rocks at night, throwing a great beam of light across the sea while waves break below.",
+      "pl": "Latarnia morska na skałach nocą rzuca nad morzem potężny snop światła, a poniżej rozbijają się fale."
+    },
+    "tags": [
+      "drowned-bell",
+      "lighthouse",
+      "night",
+      "waves",
+      "beam"
+    ]
+  },
+  {
+    "id": "db-plate-cliffpath",
+    "type": "plate",
+    "alt": {
+      "en": "A narrow cliff path in fog with a rope rail; pale drowned figures walk down it toward the waves below.",
+      "pl": "Wąska ścieżka na klifie we mgle, z linową poręczą; blade postaci topielców schodzą nią ku falom w dole."
+    },
+    "tags": [
+      "drowned-bell",
+      "cliff",
+      "path",
+      "fog",
+      "drowned"
+    ]
+  },
+  {
+    "id": "db-plate-causeway",
+    "type": "plate",
+    "alt": {
+      "en": "A tidal causeway at low tide: kelp-slick stepping stones lead across the wet sands to a half-sunken chapel roof with a small bell-cote.",
+      "pl": "Grobla odsłonięta podczas odpływu: śliskie od wodorostów kamienie prowadzą przez mokry piasek do na wpół zatopionego dachu kaplicy z małą dzwonnicą."
+    },
+    "tags": [
+      "drowned-bell",
+      "causeway",
+      "low tide",
+      "chapel",
+      "kelp"
+    ]
+  },
+  {
+    "id": "db-plate-nave",
+    "type": "plate",
+    "alt": {
+      "en": "A sunken nave under the sea: flooded pews, barnacled pillars and kelp, with fish drifting through shafts of green light.",
+      "pl": "Zatopiona nawa pod morzem: zalane ławki, kolumny porośnięte pąklami i wodorosty, a przez smugi zielonego światła przepływają ryby."
+    },
+    "tags": [
+      "drowned-bell",
+      "nave",
+      "underwater",
+      "pillars",
+      "fish"
+    ]
+  },
+  {
+    "id": "db-plate-crypt",
+    "type": "plate",
+    "alt": {
+      "en": "The bell crypt: worn stone stairs descend toward a glowing arch, past niches of drowned votive candles, while chains hang from the ceiling.",
+      "pl": "Krypta dzwonu: wytarte kamienne schody prowadzą w dół ku jarzącemu się łukowi, obok nisz z zatopionymi świecami wotywnymi, a z sufitu zwisają łańcuchy."
+    },
+    "tags": [
+      "drowned-bell",
+      "crypt",
+      "stairs",
+      "candles",
+      "chains"
+    ]
+  },
+  {
+    "id": "db-plate-bellchamber",
+    "type": "plate",
+    "alt": {
+      "en": "The bell chamber: a vast barnacled bell hangs in an air pocket beneath the sea, a pale face faintly visible in its metal, ripples spreading on the water below.",
+      "pl": "Komora dzwonu: ogromny, porośnięty pąklami dzwon wisi w kieszeni powietrza pod morzem, w jego metalu majaczy blada twarz, a po wodzie poniżej rozchodzą się kręgi."
+    },
+    "tags": [
+      "drowned-bell",
+      "bell",
+      "cavern",
+      "underwater",
+      "face"
+    ]
+  },
+  {
+    "id": "db-npc-odo",
+    "type": "npc",
+    "alt": {
+      "en": "Father Odo, a gaunt old priest with salt-white stubble and deep-set eyes, wearing a rosary that ends in a fishhook.",
+      "pl": "Ojciec Odo, wychudły stary kapłan z siwym jak sól zarostem i głęboko osadzonymi oczami, nosi różaniec zakończony haczykiem na ryby."
+    },
+    "tags": [
+      "drowned-bell",
+      "priest",
+      "old",
+      "rosary"
+    ]
+  },
+  {
+    "id": "db-npc-nell",
+    "type": "npc",
+    "alt": {
+      "en": "Nell Marsh, a defiant young woman with wind-blown hair and a netting needle tucked behind her ear.",
+      "pl": "Nell Marsh, buntownicza młoda kobieta o rozwianych wiatrem włosach, z igłą do sieci zatkniętą za uchem."
+    },
+    "tags": [
+      "drowned-bell",
+      "young",
+      "fisherfolk",
+      "defiant"
+    ]
+  },
+  {
+    "id": "db-npc-hesk",
+    "type": "npc",
+    "alt": {
+      "en": "Hesk the lighthouse keeper, with a huge beard, a sou'wester hat, an oilskin coat and a brass ear trumpet.",
+      "pl": "Hesk, latarnik z ogromną brodą, w sztormiaku i nieprzemakalnym płaszczu, z mosiężną trąbką do uszu."
+    },
+    "tags": [
+      "drowned-bell",
+      "keeper",
+      "beard",
+      "ear trumpet"
+    ]
+  },
+  {
+    "id": "db-npc-widow",
+    "type": "npc",
+    "alt": {
+      "en": "Widow Marsh, a grieving fishwife wrapped in a shawl, red-eyed and tear-streaked, clutching a gutting knife.",
+      "pl": "Wdowa Marsh, pogrążona w żałobie rybaczka owinięta chustą, z zaczerwienionymi oczami i śladami łez, ściska nóż do patroszenia ryb."
+    },
+    "tags": [
+      "drowned-bell",
+      "widow",
+      "grief",
+      "knife"
+    ]
+  },
+  {
+    "id": "db-npc-aldous",
+    "type": "npc",
+    "alt": {
+      "en": "Reeve Aldous, the village headman, with thinning hair, a nervous smile, a fur collar and a heavy chain of office.",
+      "pl": "Sołtys Aldous, przywódca wioski, z przerzedzonymi włosami, nerwowym uśmiechem, futrzanym kołnierzem i ciężkim łańcuchem urzędu."
+    },
+    "tags": [
+      "drowned-bell",
+      "headman",
+      "nervous",
+      "chain of office"
+    ]
+  },
+  {
+    "id": "db-npc-gull",
+    "type": "npc",
+    "alt": {
+      "en": "The Gull, called Captain: a large, smug herring gull holding a stolen spoon in its beak.",
+      "pl": "Mewa zwana Kapitanem: duża, zadowolona z siebie mewa srebrzysta trzymająca w dziobie skradzioną łyżkę."
+    },
+    "tags": [
+      "drowned-bell",
+      "gull",
+      "bird",
+      "spoon"
+    ]
+  },
+  {
+    "id": "db-npc-tobin",
+    "type": "npc",
+    "alt": {
+      "en": "Tobin the Drowned, a pale young fisherman returned from the sea, with round fish-like eyes, weed in his hair and water dripping from him.",
+      "pl": "Tobin Utopiony, blady młody rybak, który powrócił z morza, z okrągłymi rybimi oczami, wodorostami we włosach i ociekający wodą."
+    },
+    "tags": [
+      "drowned-bell",
+      "drowned",
+      "fisherman",
+      "undead"
+    ]
+  },
+  {
+    "id": "db-npc-brine",
+    "type": "npc",
+    "alt": {
+      "en": "Mother Brine, the voice in the bell: a vast drowned woman's face of bronze, crowned with kelp and watching with many eyes.",
+      "pl": "Matka Solanka, głos w dzwonie: ogromna twarz utopionej kobiety z brązu, uwieńczona wodorostami i patrząca wieloma oczami."
+    },
+    "tags": [
+      "drowned-bell",
+      "mother brine",
+      "bronze",
+      "many eyes",
+      "boss"
+    ]
+  },
+  {
+    "id": "db-hero-brann",
+    "type": "hero",
+    "alt": {
+      "en": "Brann the harpooner, a huge man with wave tattoos and a short beard, resting a barbed harpoon on his shoulder.",
+      "pl": "Brann, harpunnik, ogromny mężczyzna z tatuażami fal i krótką brodą, opiera na ramieniu zadziorowany harpun."
+    },
+    "tags": [
+      "drowned-bell",
+      "brute",
+      "harpoon",
+      "tattoos"
+    ]
+  },
+  {
+    "id": "db-hero-mira",
+    "type": "hero",
+    "alt": {
+      "en": "Mira, the wrecker's daughter, deep in a pointed hood with a band of lantern-black smeared across her eyes.",
+      "pl": "Mira, córka łupieżcy wraków, w głębokim spiczastym kapturze, z pasem sadzy z latarni rozmazanym na oczach."
+    },
+    "tags": [
+      "drowned-bell",
+      "sneak",
+      "hood",
+      "soot"
+    ]
+  },
+  {
+    "id": "db-hero-osk",
+    "type": "hero",
+    "alt": {
+      "en": "Osk, the sea-witch's apprentice, with shell-studded braids and a glowing eye-sigil on her forehead.",
+      "pl": "Osk, uczennica morskiej wiedźmy, z warkoczami ozdobionymi muszlami i jarzącym się znakiem oka na czole."
+    },
+    "tags": [
+      "drowned-bell",
+      "mystic",
+      "shells",
+      "sigil"
+    ]
+  },
+  {
+    "id": "db-hero-lisbet",
+    "type": "hero",
+    "alt": {
+      "en": "Lisbet, the travelling ballad-singer, in a wide feathered hat, smiling, with the neck of a lute over her shoulder.",
+      "pl": "Lisbet, wędrowna śpiewaczka ballad, w szerokim kapeluszu z piórem, uśmiechnięta, z gryfem lutni wystającym zza ramienia."
+    },
+    "tags": [
+      "drowned-bell",
+      "face",
+      "singer",
+      "lute",
+      "hat"
+    ]
+  },
+  {
+    "id": "db-hero-gerrit",
+    "type": "hero",
+    "alt": {
+      "en": "Gerrit, a coast-guard veteran with a dented helm, a drooping moustache, a scarred cheek and a round shield.",
+      "pl": "Gerrit, weteran straży wybrzeża, w wgniecionym hełmie, z obwisłymi wąsami, bliznowatym policzkiem i okrągłą tarczą."
+    },
+    "tags": [
+      "drowned-bell",
+      "warden",
+      "helm",
+      "shield"
+    ]
+  },
+  {
+    "id": "db-hero-ysa",
+    "type": "hero",
+    "alt": {
+      "en": "Ysa, the salt-chemist, with goggles pushed up on her forehead and a bandolier of coloured vials across her chest.",
+      "pl": "Ysa, chemiczka soli, z goglami zsuniętymi na czoło i bandolierem pełnym kolorowych fiolek na piersi."
+    },
+    "tags": [
+      "drowned-bell",
+      "alchemist",
+      "goggles",
+      "vials"
+    ]
+  },
+  {
+    "id": "db-hero-cormac",
+    "type": "hero",
+    "alt": {
+      "en": "Cormac, the seal-hunter, in a shaggy fur cloak with a tooth necklace and a tall bow slung behind him.",
+      "pl": "Cormac, łowca fok, w kudłatym futrzanym płaszczu, z naszyjnikiem z kłów i wysokim łukiem przewieszonym za plecami."
+    },
+    "tags": [
+      "drowned-bell",
+      "hunter",
+      "fur",
+      "bow"
+    ]
+  },
+  {
+    "id": "db-hero-agathe",
+    "type": "hero",
+    "alt": {
+      "en": "Sister Agathe, a wandering nun with a shaved head and a stern gaze, holding a staff topped with a radiant sun-cross.",
+      "pl": "Siostra Agata, wędrowna zakonnica z ogoloną głową i surowym spojrzeniem, trzyma laskę zwieńczoną promienistym krzyżem słonecznym."
+    },
+    "tags": [
+      "drowned-bell",
+      "zealot",
+      "nun",
+      "sun-cross"
+    ]
+  },
+  {
+    "id": "db-enemy-drowned",
+    "type": "enemy",
+    "alt": {
+      "en": "A drowned villager with a bloated face, slack open jaw, pale blank eyes and weed hanging from its head.",
+      "pl": "Utopiony wieśniak o obrzmiałej twarzy, z bezwładnie opadłą szczęką, bladymi pustymi oczami i wodorostami zwisającymi z głowy."
+    },
+    "tags": [
+      "drowned-bell",
+      "drowned",
+      "undead"
+    ]
+  },
+  {
+    "id": "db-enemy-fisherman",
+    "type": "enemy",
+    "alt": {
+      "en": "A drowned fisherman in a sou'wester, his face in shadow with glowing red eyes, gripping a long boathook.",
+      "pl": "Utopiony rybak w sztormiaku, z twarzą w cieniu i świecącymi na czerwono oczami, ściska długi bosak."
+    },
+    "tags": [
+      "drowned-bell",
+      "drowned",
+      "fisherman",
+      "boathook"
+    ]
+  },
+  {
+    "id": "db-enemy-eels",
+    "type": "enemy",
+    "alt": {
+      "en": "A knot of eels twisting together, their open jaws full of needle teeth and their eyes glowing red.",
+      "pl": "Splątany kłąb węgorzy, z rozwartymi paszczami pełnymi igłowatych zębów i świecącymi na czerwono oczami."
+    },
+    "tags": [
+      "drowned-bell",
+      "eels",
+      "swarm",
+      "teeth"
+    ]
+  },
+  {
+    "id": "db-enemy-ringer",
+    "type": "enemy",
+    "alt": {
+      "en": "The bell-ringer wight: a hooded, barnacle-crusted figure with burning eyes, gripping a bell rope in bony hands.",
+      "pl": "Upiór dzwonnika: zakapturzona postać pokryta pąklami, o płonących oczach, ściskająca sznur dzwonu kościstymi dłońmi."
+    },
+    "tags": [
+      "drowned-bell",
+      "wight",
+      "bell-ringer",
+      "rope"
+    ]
+  },
+  {
+    "id": "db-enemy-brine",
+    "type": "enemy",
+    "alt": {
+      "en": "Mother Brine risen: a bronze face with burning red eyes and a gaping mouth, surrounded by writhing tendrils.",
+      "pl": "Przebudzona Matka Solanka: twarz z brązu o płonących czerwonych oczach i rozwartych ustach, otoczona wijącymi się mackami."
+    },
+    "tags": [
+      "drowned-bell",
+      "mother brine",
+      "boss",
+      "tendrils"
+    ]
+  },
+  {
+    "id": "db-end-silenced",
+    "type": "ending",
+    "alt": {
+      "en": "The bell lies cracked and silent on the sea floor; a lone figure sits beside it as dawn light falls from the surface above.",
+      "pl": "Pęknięty, milczący dzwon leży na dnie morza; obok niego siedzi samotna postać, a z powierzchni pada światło świtu."
+    },
+    "tags": [
+      "drowned-bell",
+      "ending",
+      "bell",
+      "dawn",
+      "sea floor"
+    ]
+  },
+  {
+    "id": "db-end-voice",
+    "type": "ending",
+    "alt": {
+      "en": "A hero stands on the cliff's edge, the bell's sound pouring from their mouth in glowing rings, while the calm sea listens under the moon.",
+      "pl": "Bohater stoi na krawędzi klifu, a dźwięk dzwonu płynie z jego ust w jarzących się kręgach, podczas gdy spokojne morze słucha w blasku księżyca."
+    },
+    "tags": [
+      "drowned-bell",
+      "ending",
+      "cliff",
+      "sound",
+      "moon"
+    ]
+  },
+  {
+    "id": "db-end-bargain",
+    "type": "ending",
+    "alt": {
+      "en": "The village sleeps under a pale full moon as a rowboat with a single figure drifts out along the moon path.",
+      "pl": "Wioska śpi pod bladym księżycem w pełni, a łódź wiosłowa z jedną postacią odpływa księżycową ścieżką."
+    },
+    "tags": [
+      "drowned-bell",
+      "ending",
+      "boat",
+      "moon",
+      "village"
+    ]
+  },
+  {
+    "id": "db-end-drowned",
+    "type": "ending",
+    "alt": {
+      "en": "The village lies flooded, its rooftops under the waves; only the chapel spire breaks the surface as the bell's rings spread across the water.",
+      "pl": "Wioska jest zatopiona, jej dachy skryły się pod falami; tylko iglica kaplicy wystaje ponad powierzchnię, a po wodzie rozchodzą się kręgi dźwięku dzwonu."
+    },
+    "tags": [
+      "drowned-bell",
+      "ending",
+      "flood",
+      "village",
+      "bell"
+    ]
+  },
+  {
+    "id": "db-item-lantern",
+    "type": "item",
+    "alt": {
+      "en": "Hesk's storm lantern, glowing with a sun-sigil in its glass.",
+      "pl": "Sztormowa latarnia Heska, jarząca się znakiem słońca w szkle."
+    },
+    "tags": [
+      "drowned-bell",
+      "lantern",
+      "magic",
+      "light"
+    ]
+  },
+  {
+    "id": "db-item-wax",
+    "type": "item",
+    "alt": {
+      "en": "A pot of white wax marked with a red saint's seal, used to stop the ears against the bell.",
+      "pl": "Garnuszek białego wosku z czerwoną pieczęcią świętego, służący do zatykania uszu przed dzwonem."
+    },
+    "tags": [
+      "drowned-bell",
+      "wax",
+      "seal",
+      "protection"
+    ]
+  },
+  {
+    "id": "db-item-clapper",
+    "type": "item",
+    "alt": {
+      "en": "A broken bronze bell clapper, snapped in two and spotted with verdigris.",
+      "pl": "Złamane brązowe serce dzwonu, pęknięte na dwoje i pokryte plamami patyny."
+    },
+    "tags": [
+      "drowned-bell",
+      "clapper",
+      "bronze",
+      "broken"
+    ]
+  },
+  {
+    "id": "db-item-tidetable",
+    "type": "item",
+    "alt": {
+      "en": "A weathered tide-table painted on oilcloth, showing moon phases above rows of wavy tide lines.",
+      "pl": "Wysłużona tablica pływów namalowana na ceracie, z fazami księżyca nad rzędami falistych linii przypływów."
+    },
+    "tags": [
+      "drowned-bell",
+      "tide-table",
+      "moon phases",
+      "map"
+    ]
+  }
+]
