@@ -7,6 +7,7 @@ import type { CallResult } from '../dm/openrouter';
 import type { DmTurn, Effect } from '../dm/schema';
 import { pacing } from '../game/pacing';
 import { localizeCampaign } from '../content/localize';
+import { makeScrubber } from '../dm/scrub';
 import { L, applyEffects, bestWeapon, cryptoRng, damageEnemy, healHero, moraleBreaks, newGame, resolveAttack, resolveCheck, rollDice, shortRest, deathSave, CONFIG, type Rng, type Toast } from '../game/rules';
 import type { FeedEntry, GameState, Hero, Intent, PendingRoll, RollResult, Settings, Skill } from '../game/types';
 import { APP_VERSION, type ClientMsg, type HostMsg, type HostTransport, type PrivateData } from '../net/protocol';
@@ -528,11 +529,12 @@ export class HostEngine {
       const system = buildSystemPrompt(c, this.state.settings, Math.max(1, this.state.heroes.filter((h) => h.playerId).length));
       const extra = this.pacingDirective();
       let lastSent = 0;
+      const scrub = makeScrubber(c, this.state);
       const stream = (text: string, done = false) => {
         const now = Date.now();
         if (!done && now - lastSent < this.timing.STREAM_THROTTLE_MS) return;
         lastSent = now;
-        this.broadcast({ t: 'dmStream', v: 1, beat: beatN, text, done });
+        this.broadcast({ t: 'dmStream', v: 1, beat: beatN, text: scrub(text), done });
       };
       const slowTimer = setTimeout(() => this.mutate((d) => { d.dmStatus = 'slow'; }), 6000);
       const r1 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, xcard, extra }), onNarration: (t) => stream(t) });
@@ -650,6 +652,16 @@ export class HostEngine {
 
   private finishBeat(beatN: number, inputs: Intent[], t1: DmTurn, t2: DmTurn | undefined, rollResults: RollResult[], toasts: Toast[], engineRolls: RollResult[], final: DmTurn) {
     const rng = this.o.rng ?? cryptoRng;
+    // nothing internal (clue/node/hero ids, flag names) may reach the players
+    const scrub = makeScrubber(this.campaign, this.state);
+    for (const t of [t1, t2, final]) {
+      if (!t) continue;
+      t.narration = scrub(t.narration);
+      for (const l of t.npc_lines) l.line = scrub(l.line);
+      for (const sg of t.suggestions) sg.options = sg.options.map(scrub).filter(Boolean);
+      for (const p of t.private_notes) p.text = scrub(p.text);
+      for (const m of t.memory) m.fact = scrub(m.fact);
+    }
     const narration = t2 ? `${t1.narration}\n\n${t2.narration}` : t1.narration;
     const visibleRolls = [...inputs.filter((i) => i.roll).map((i) => i.roll!), ...rollResults.filter((r) => !r.hidden), ...engineRolls];
     const deathRolls: RollResult[] = [];
@@ -707,6 +719,7 @@ export class HostEngine {
       d.pendingRolls = [];
       d.xcard = false;
       d.beat.waitingFor = this.waitingFor(d as GameState);
+      for (const q of d.quests) q.text = scrub(q.text);
     });
     for (const r of deathRolls) this.broadcast({ t: 'rollRes', v: 1, roll: r });
     // private notes
