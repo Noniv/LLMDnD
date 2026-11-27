@@ -9,47 +9,89 @@ const MOOD_COLOR: Record<string, string> = { calm: 'var(--gold)', amused: 'var(-
 
 /**
  * The story, newest at the bottom. Plain text on the dark ground, no boxes.
- * Narration appears once: it streams in live while the DM writes, then the finished beat replaces the stream
- * in the same place (no second typing pass). Auto-scroll only while the reader is already at the bottom.
+ * When a new turn starts, the view moves to the START of that turn and then stays still while the text
+ * streams in, so the reader reads from the top instead of chasing the bottom. If the reader has scrolled
+ * back to older turns, nothing moves and a "New" button appears instead.
  */
 export function Feed({ onToken }: { onToken: (t: TokenRef) => void }) {
   const { t } = useTranslation();
   const feed = useClient((s) => s.state!.feed);
   const status = useClient((s) => s.state!.beat.status);
+  const intents = useClient((s) => s.state!.beat.intents);
+  const heroes = useClient((s) => s.state!.heroes);
+  const lang = useClient((s) => s.state!.settings.narrationLang);
   const dmStatus = useClient((s) => s.state!.dmStatus);
   const stream = useClient((s) => s.stream);
   const privateNotes = useClient((s) => s.privateNotes);
   const ref = useRef<HTMLDivElement>(null);
-  const atBottom = useRef(true);
+  const follow = useRef(true); // reader is keeping up with the latest turn
+  const anchorTop = useRef(0); // where the view settled for the latest turn
+  const desiredTop = useRef(0); // scrollTop that puts the latest turn's first line at the top
+  const prevKey = useRef('');
   const [unseen, setUnseen] = useState(false);
 
   const merged: FeedEntry[] = [...feed, ...privateNotes].sort((a, b) => a.ts - b.ts);
   const busy = status === 'thinking' || status === 'resolving' || status === 'rolling';
+  const lastKey = busy ? 'live' : merged.at(-1)?.id ?? '';
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (atBottom.current) el.scrollTop = el.scrollHeight;
-    else setUnseen(true);
-  }, [merged.length, stream?.text, busy]);
+    if (!el || !lastKey) return;
+    const from = prevKey.current;
+    prevKey.current = lastKey;
+    // the finished turn replaces the live one in the same place: keep the reader exactly where they are
+    if (from === 'live') return;
+    const target = el.querySelector<HTMLElement>(`[data-key="${CSS.escape(lastKey)}"]`);
+    if (!target) return;
+    if (follow.current || !from) {
+      desiredTop.current = Math.max(0, target.offsetTop - 12);
+      el.scrollTop = desiredTop.current;
+      anchorTop.current = el.scrollTop;
+      setUnseen(false);
+    } else setUnseen(true);
+  }, [lastKey]);
+
+  // As the current turn grows, keep moving down until its first line reaches the top, never further.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !follow.current || el.scrollTop >= desiredTop.current) return;
+    el.scrollTop = desiredTop.current;
+    anchorTop.current = el.scrollTop;
+  }, [stream?.text, merged.length]);
 
   const onScroll = () => {
     const el = ref.current!;
-    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-    if (atBottom.current) setUnseen(false);
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+    follow.current = nearBottom || el.scrollTop >= anchorTop.current - 40;
+    if (follow.current) setUnseen(false);
   };
 
+  const jumpToLatest = () => {
+    const el = ref.current!;
+    const target = el.querySelector<HTMLElement>(`[data-key="${CSS.escape(lastKey)}"]`);
+    el.scrollTop = target ? Math.max(0, target.offsetTop - 12) : el.scrollHeight;
+    anchorTop.current = el.scrollTop;
+    follow.current = true;
+    setUnseen(false);
+  };
+
+  const liveInputs = intents.filter((i) => i.kind !== 'ask');
   return (
     <div className="feed scroll" ref={ref} onScroll={onScroll} aria-live="polite">
       {merged.map((e) => <Entry key={e.id} e={e} onToken={onToken} />)}
       {busy && (
-        <article className="beat live">
+        <article className="beat live" data-key="live">
+          {liveInputs.length > 0 && (
+            <ul className="beat-inputs">
+              {liveInputs.map((i) => (
+                <li key={i.id}><b>{heroes.find((h) => h.id === i.heroId)?.name}</b> {i.kind === 'say' ? (lang === 'pl' ? `„${i.text}”` : `“${i.text}”`) : i.text}</li>
+              ))}
+            </ul>
+          )}
           {stream?.text ? <p className="narr">{stream.text}</p> : <p className="thinking">{dmStatus === 'slow' || dmStatus === 'error' ? t('game.tomes') : status === 'rolling' ? t('game.waitingRolls') : t('game.dmThinking')}</p>}
         </article>
       )}
-      {unseen && (
-        <button className="new-pill caps" onClick={() => { const el = ref.current!; el.scrollTop = el.scrollHeight; atBottom.current = true; setUnseen(false); }}>{t('game.new')}</button>
-      )}
+      {unseen && <button className="new-pill caps" onClick={jumpToLatest}>{t('game.new')}</button>}
     </div>
   );
 }
@@ -60,22 +102,22 @@ function Entry({ e, onToken }: { e: FeedEntry; onToken: (t: TokenRef) => void })
   const c = useCampaign()!;
   if (e.kind === 'previously')
     return (
-      <article className="beat previously">
+      <article className="beat previously" data-key={e.id}>
         <span className="caps lbl">{t('game.previously')}</span>
         <p className="narr">{e.text}</p>
       </article>
     );
-  if (e.kind === 'system') return e.text ? <p className="system-line">{e.text}</p> : null;
+  if (e.kind === 'system') return e.text ? <p className="system-line" data-key={e.id}>{e.text}</p> : null;
   if (e.kind === 'private')
     return (
-      <article className="beat private">
+      <article className="beat private" data-key={e.id}>
         <span className="caps lbl">{t('game.privateNote')}</span>
         <p>{e.text}</p>
       </article>
     );
   const heroName = (id: string) => state.heroes.find((h) => h.id === id)?.name ?? '';
   return (
-    <article className="beat">
+    <article className="beat" data-key={e.id}>
       {e.inputs.length > 0 && (
         <ul className="beat-inputs">
           {e.inputs.map((i, k) => (

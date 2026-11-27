@@ -50,7 +50,7 @@ export function App() {
       <div className="stage" data-route={r || 'home'}>
         <div className="stage-col" key={r}>
           {screen}
-          <Toasts />
+          {r !== 'game' && <Toasts />}
         </div>
       </div>
     </>

@@ -169,18 +169,19 @@ function TableSettings() {
           <div className="toggle">
             {(['low', 'medium', 'high'] as const).map((g) => <button key={g} className={s.gore === g ? 'on' : ''} onClick={() => upd({ gore: g })}>{t(`settings.gore_${g}`)}</button>)}
           </div>
-          <label className="lbl" style={{ marginTop: 12 }}>{t('settings.veils')}</label>
-          <div className="veils">
+          <fieldset className="avoid">
+            <legend className="lbl">{t('settings.veils')}</legend>
+            <p className="hint">{t('settings.veilsHint')}</p>
             {VEILS.map((v) => {
-              const label = t(`veil.${v}`);
-              const on = s.veils.includes(label) || s.veils.includes(v);
+              const on = s.veils.includes(v);
               return (
-                <button key={v} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => upd({ veils: on ? s.veils.filter((x) => x !== label && x !== v) : [...s.veils, v] })}>
-                  {on ? '✕ ' : ''}{label}
-                </button>
+                <label key={v} className="checkline">
+                  <input type="checkbox" checked={on} onChange={() => upd({ veils: on ? s.veils.filter((x) => x !== v) : [...s.veils, v] })} />
+                  {t(`veil.${v}`)}
+                </label>
               );
             })}
-          </div>
+          </fieldset>
           <details className="advanced">
             <summary className="caps">{t('settings.advanced')}</summary>
             <label className="lbl" htmlFor="model">{t('settings.model')}</label>

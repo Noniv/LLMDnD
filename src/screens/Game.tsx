@@ -46,6 +46,7 @@ export function Game() {
   const [gm, setGm] = useState(false);
   const [xcard, setXcard] = useState(false);
   const [draft, setDraft] = useState<{ text: string; mode?: 'say' | 'do' | 'ask'; nonce: number } | null>(null);
+  const [typing, setTyping] = useState(false); // on-screen keyboard is (probably) open
 
   useEffect(() => {
     // a reloaded host lands here with no state: offer to restore the table from IndexedDB
@@ -65,7 +66,7 @@ export function Game() {
   const toStory = (text: string, mode: 'say' | 'do' = 'do') => { setTab('story'); setDraft({ text, mode, nonce: Date.now() }); };
 
   return (
-    <main className={`game ${state.combat.active ? 'in-combat' : ''}`} data-mood={state.scene.mood}>
+    <main className={`game ${state.combat.active ? 'in-combat' : ''} ${typing && tab === 'story' ? 'typing' : ''}`} data-mood={state.scene.mood}>
       <SceneBand onToken={setToken} onXcard={() => setXcard(true)} onGm={isHost ? () => setGm(true) : undefined} />
 
       <section className="game-body">
@@ -76,7 +77,7 @@ export function Game() {
         {tab === 'journal' && <JournalTab />}
       </section>
 
-      {tab === 'story' && <Composer draft={draft} onOpenHero={() => setTab('hero')} />}
+      {tab === 'story' && <Composer draft={draft} onOpenHero={() => setTab('hero')} onFocusChange={setTyping} />}
 
       <nav className="tabs" role="tablist">
         {(['story', 'hero', 'party', 'map', 'journal'] as TabId[]).map((id) => (
@@ -105,7 +106,6 @@ function SceneBand({ onToken, onXcard, onGm }: { onToken: (t: TokenRef) => void;
   const lang = state.settings.narrationLang;
   const npcs = state.scene.present.map((id) => c.npcs.find((n) => n.id === id)).filter(Boolean) as typeof c.npcs;
   const enemies = state.enemies.filter((e) => e.status === 'active');
-  const act = ['I', 'II', 'III', 'IV'][state.clock.act - 1];
   return (
     <header className="scene-band" aria-label={L(node.name, lang)}>
       <div className="band-art" key={node.art}>
@@ -113,7 +113,6 @@ function SceneBand({ onToken, onXcard, onGm }: { onToken: (t: TokenRef) => void;
       </div>
       <div className="band-shade" />
       <div className="band-top">
-        <span className="band-act caps" title={t('game.actOf', { n: state.clock.act })}>{act}</span>
         <span className="band-place smallcaps">{L(node.name, lang)}</span>
         <button className="icon-btn band-btn" onClick={onXcard} aria-label={t('game.xcard')} title={t('game.xcard')}><Icon name="xcard" size={20} /></button>
         {onGm && <button className="icon-btn band-btn gold" onClick={onGm} aria-label={t('gm.title')} title={t('gm.title')}><Icon name="crown" size={20} /></button>}

@@ -93,7 +93,6 @@ export const useClient = create<ClientStore>((set, get) => ({
         if (m.secret) set({ secret: m.secret });
         if (m.entry.kind === 'private') {
           set({ privateNotes: [...s.privateNotes, m.entry] });
-          get().toast(m.entry.text, 'info');
           sfx.chime();
           navigator.vibrate?.(30);
         }

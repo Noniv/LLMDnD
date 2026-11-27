@@ -45,7 +45,7 @@ type Picker = { kind: 'attack'; item?: Item } | { kind: 'ability'; ab: Ability }
  * Bottom of the story tab: who I am (one slim line), what is happening now (one line),
  * and the input. Abilities and items live in the Hero tab, except during combat.
  */
-export function Composer({ draft, onOpenHero }: { draft: { text: string; mode?: Mode; nonce: number } | null; onOpenHero: () => void }) {
+export function Composer({ draft, onOpenHero, onFocusChange }: { draft: { text: string; mode?: Mode; nonce: number } | null; onOpenHero: () => void; onFocusChange?: (focused: boolean) => void }) {
   const { t } = useTranslation();
   const state = useClient((s) => s.state)!;
   const send = useClient((s) => s.send);
@@ -55,6 +55,7 @@ export function Composer({ draft, onOpenHero }: { draft: { text: string; mode?: 
   const [picker, setPicker] = useState<Picker>(null);
   const [menu, setMenu] = useState<'ability' | 'item' | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const notice = useClient((s) => s.toasts.at(-1));
 
   useEffect(() => {
     if (draft) {
@@ -129,7 +130,9 @@ export function Composer({ draft, onOpenHero }: { draft: { text: string; mode?: 
         {me.advNext && <span className="adv-tag caps">{t('strip.adv')}</span>}
       </button>
 
-      {me.dead ? (
+      {notice ? (
+        <p className={`status-line ${notice.tone === 'warn' || notice.tone === 'error' ? 'ember' : notice.tone === 'good' ? 'verdigris' : ''}`} role="status">{notice.text}</p>
+      ) : me.dead ? (
         <p className="status-line">{me.spiritWhisperUsedAct === state.clock.act ? t('composer.spiritUsed') : t('composer.spirit')}</p>
       ) : downed ? (
         <p className="status-line ember">{t('composer.downed', { n: me.deathMarks })}</p>
@@ -190,14 +193,14 @@ export function Composer({ draft, onOpenHero }: { draft: { text: string; mode?: 
 
       {me.dead ? (
         <div className="input-row">
-          <textarea ref={inputRef} className="field" rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('composer.whisperPh')} disabled={me.spiritWhisperUsedAct === state.clock.act} />
+          <textarea ref={inputRef} className="field" rows={1} value={text} onFocus={() => onFocusChange?.(true)} onBlur={() => onFocusChange?.(false)} onChange={(e) => setText(e.target.value)} placeholder={t('composer.whisperPh')} disabled={me.spiritWhisperUsedAct === state.clock.act} />
           <button className="send" disabled={!text.trim()} onClick={() => submit('whisper')} aria-label={t('composer.send')}><Icon name="send" /></button>
         </div>
       ) : (
         <>
           <div className="modes" role="radiogroup" aria-label={t('composer.mode')}>
             {(['say', 'do', 'ask'] as Mode[]).map((m) => (
-              <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} disabled={downed && m === 'do'}>{t(`composer.${m}`)}</button>
+              <button key={m} role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onPointerDown={(e) => e.preventDefault()} onClick={() => setMode(m)} disabled={downed && m === 'do'}>{t(`composer.${m}`)}</button>
             ))}
           </div>
           <div className="input-row">
@@ -207,6 +210,8 @@ export function Composer({ draft, onOpenHero }: { draft: { text: string; mode?: 
               rows={1}
               value={text}
               maxLength={400}
+              onFocus={() => onFocusChange?.(true)}
+              onBlur={() => onFocusChange?.(false)}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(downed && mode === 'do' ? 'say' : mode); } }}
               placeholder={t(`composer.ph_${mode}`, { name: me.name })}

@@ -81,22 +81,23 @@
     "gore_low": "Low",
     "gore_medium": "Medium",
     "gore_high": "High",
-    "veils": "Lines & veils (tap to exclude)",
+    "veils": "What the DM should avoid",
     "advanced": "Advanced",
     "model": "Model",
     "provider": "Provider",
     "turn": "Relay (TURN) server",
     "turnUser": "Username",
     "turnCred": "Credential",
-    "turnHint": "Only needed if players on mobile data can't connect."
+    "turnHint": "Only needed if players on mobile data can't connect.",
+    "veilsHint": "Tick topics the game master must leave out. Nothing is excluded by default."
   },
   "veil": {
-    "children": "No harm to children",
-    "sexual": "No sexual content",
-    "animals": "No harm to animals",
-    "torture": "No torture",
-    "spiders": "No spiders",
-    "drowning": "No drowning detail"
+    "children": "Harm to children",
+    "sexual": "Sexual content",
+    "animals": "Harm to animals",
+    "torture": "Torture",
+    "spiders": "Spiders",
+    "drowning": "Detailed drowning"
   },
   "role": {
     "Brute": "Brute",
@@ -173,7 +174,7 @@
   "game": {
     "actOf": "Act {{n}}",
     "beat": "beat {{n}}",
-    "xcard": "X-card",
+    "xcard": "Change the topic",
     "dmThinking": "The DM is writing…",
     "tomes": "The DM consults ancient tomes…",
     "waitingRolls": "The dice are waiting…",
@@ -366,7 +367,7 @@
     "export": "Export save",
     "saveEnd": "Save and end for tonight",
     "saving": "Writing the recap…",
-    "xcardReceived": "X-card tapped. The DM will steer away."
+    "xcardReceived": "A player asked to change the topic. The DM will move on."
   },
   "token": {
     "patience": "patience {{n}}/3",
@@ -378,9 +379,9 @@
     "parleyBtn": "Parley"
   },
   "xcard": {
-    "title": "X-card",
-    "body": "This quietly tells the DM to steer away from what just happened. Nobody will be told who tapped it.",
-    "confirm": "Steer away",
+    "title": "Change the topic",
+    "body": "Something in the story makes you uncomfortable? The game master will quietly move away from it. Nobody is told who asked.",
+    "confirm": "Change the topic",
     "sent": "The story will move on."
   },
   "hero": {

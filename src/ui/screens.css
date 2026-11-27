@@ -110,7 +110,7 @@ p { margin: 6px 0; }
 @keyframes crossIn { from { opacity: 0; } }
 .band-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(7, 11, 22, 0.75) 0%, rgba(7, 11, 22, 0.1) 45%, rgba(7, 11, 22, 0.85) 100%); box-shadow: inset 0 -30px 40px -20px color-mix(in srgb, var(--tint) 35%, transparent); transition: box-shadow 600ms; }
 .in-combat .band-shade { box-shadow: inset 0 -40px 50px -20px rgba(200, 69, 47, 0.55); }
-.band-top { position: absolute; top: var(--safe-t); left: 0; right: 0; display: flex; align-items: center; gap: 4px; padding: 4px 4px 0 14px; }
+.band-top { position: absolute; top: var(--safe-t); left: 0; right: 0; display: flex; align-items: center; gap: 4px; padding: 4px 4px 0 10px; }
 .band-act { font-size: 11px; letter-spacing: 0.12em; color: var(--gold-dim); border: 1px solid var(--gold-dim); border-radius: 999px; min-width: 30px; height: 22px; display: grid; place-items: center; padding: 0 6px; }
 .band-place { flex: 1; min-width: 0; color: var(--gold); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px #000; padding-left: 6px; }
 .band-btn { color: var(--mist); width: 44px; height: 44px; }
@@ -120,7 +120,14 @@ p { margin: 6px 0; }
 .game-body { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 
 /* story feed: plain text, no boxes */
-.feed { flex: 1; min-height: 0; padding: 18px 20px 12px; overflow-anchor: none; }
+/* bottom room: a new turn can scroll to the top of the view, and the composer growing or shrinking never shifts the text */
+.feed { position: relative; flex: 1; min-height: 0; padding: 18px 20px 160px; overflow-anchor: none; }
+.game-body { overflow: hidden; }
+.composer { position: relative; z-index: 2; }
+/* keyboard open: thin scene bar, no tabs, no chips, so the story keeps room above the input */
+.game.typing .scene-band { height: calc(46px + var(--safe-t)); }
+.game.typing .band-tokens, .game.typing .tabs, .game.typing .chips { display: none; }
+.game.typing .band-shade { background: rgba(7, 11, 22, 0.8); }
 .beat { padding: 0 0 18px; margin: 0 0 18px; border-bottom: 1px solid rgba(226, 182, 110, 0.1); }
 .beat:last-child { border-bottom: 0; margin-bottom: 0; }
 .beat .narr { margin: 0; font-size: 19px; line-height: 1.55; color: var(--parchment); white-space: pre-line; }
@@ -329,3 +336,9 @@ p { margin: 6px 0; }
   .combat-actions .act-btn { font-size: 11px; }
 }
 .chip.stabilise { border-color: var(--verdigris); color: var(--verdigris); font-style: normal; }
+
+/* lobby: what the DM should avoid */
+.avoid { border: 0; padding: 0; margin: 14px 0 0; }
+.avoid legend { padding: 0; font-family: var(--f-display); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-dim); }
+.avoid .hint { margin: 2px 0 6px; }
+.avoid .checkline { min-height: 40px; }

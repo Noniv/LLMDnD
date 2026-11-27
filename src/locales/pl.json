@@ -83,22 +83,23 @@
     "gore_low": "Niska",
     "gore_medium": "Średnia",
     "gore_high": "Wysoka",
-    "veils": "Granice i zasłony (stuknij, by wykluczyć)",
+    "veils": "Czego MG ma unikać",
     "advanced": "Zaawansowane",
     "model": "Model",
     "provider": "Dostawca",
     "turn": "Serwer przekaźnika (TURN)",
     "turnUser": "Użytkownik",
     "turnCred": "Hasło",
-    "turnHint": "Potrzebne tylko, gdy gracze na danych komórkowych nie mogą się połączyć."
+    "turnHint": "Potrzebne tylko, gdy gracze na danych komórkowych nie mogą się połączyć.",
+    "veilsHint": "Zaznacz tematy, które MG ma pominąć. Domyślnie nic nie jest wykluczone."
   },
   "veil": {
-    "children": "Bez krzywdy dzieci",
-    "sexual": "Bez treści seksualnych",
-    "animals": "Bez krzywdy zwierząt",
-    "torture": "Bez tortur",
-    "spiders": "Bez pająków",
-    "drowning": "Bez szczegółów tonięcia"
+    "children": "Krzywda dzieci",
+    "sexual": "Treści seksualne",
+    "animals": "Krzywda zwierząt",
+    "torture": "Tortury",
+    "spiders": "Pająki",
+    "drowning": "Szczegóły tonięcia"
   },
   "role": {
     "Brute": "Osiłek",
@@ -175,7 +176,7 @@
   "game": {
     "actOf": "Akt {{n}}",
     "beat": "takt {{n}}",
-    "xcard": "Karta X",
+    "xcard": "Zmień temat",
     "dmThinking": "MG pisze…",
     "tomes": "MG wertuje prastare księgi…",
     "waitingRolls": "Kości czekają…",
@@ -368,7 +369,7 @@
     "export": "Eksportuj zapis",
     "saveEnd": "Zapisz i zakończ na dziś",
     "saving": "Piszę streszczenie…",
-    "xcardReceived": "Ktoś użył karty X. MG zmieni kierunek."
+    "xcardReceived": "Ktoś poprosił o zmianę tematu. MG pójdzie dalej."
   },
   "token": {
     "patience": "cierpliwość {{n}}/3",
@@ -380,9 +381,9 @@
     "parleyBtn": "Pertraktuj"
   },
   "xcard": {
-    "title": "Karta X",
-    "body": "Po cichu poprosisz MG, by odszedł od tego, co się właśnie wydarzyło. Nikt się nie dowie, kto jej użył.",
-    "confirm": "Zmień kierunek",
+    "title": "Zmień temat",
+    "body": "Coś w opowieści jest dla ciebie nieprzyjemne? MG po cichu od tego odejdzie. Nikt się nie dowie, kto poprosił.",
+    "confirm": "Zmień temat",
     "sent": "Opowieść pójdzie dalej."
   },
   "hero": {
