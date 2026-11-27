@@ -9,6 +9,7 @@ import { Art } from '../ui/Art';
 import { Button, Divider, Frame, Medallion, RuneRing } from '../ui/kit';
 import { TopBar } from './common';
 import { HeroPicker } from './HeroPicker';
+import { TemperatureSlider } from './TemperatureSlider';
 import { go } from '../app/App';
 import { sfx } from '../app/sfx';
 import { savedName, saveName, markKeyChecked, useKeyVersion } from '../app/runtime';
@@ -165,6 +166,7 @@ function TableSettings() {
             <button className={s.tone === 'grim' ? 'on' : ''} onClick={() => upd({ tone: 'grim' })}>{t('settings.toneGrim')}</button>
             <button className={s.tone === 'humour' ? 'on' : ''} onClick={() => upd({ tone: 'humour' })}>{t('settings.toneHumour')}</button>
           </div>
+          <TemperatureSlider value={s.temperature} onChange={(v) => upd({ temperature: v })} />
           <label className="lbl" style={{ marginTop: 12 }}>{t('settings.gore')}</label>
           <div className="toggle">
             {(['low', 'medium', 'high'] as const).map((g) => <button key={g} className={s.gore === g ? 'on' : ''} onClick={() => upd({ gore: g })}>{t(`settings.gore_${g}`)}</button>)}

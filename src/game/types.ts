@@ -222,6 +222,8 @@ export type Settings = {
   veils: string[];
   model: string;
   provider: string;
+  /** DM sampling temperature: lower = calmer, more predictable narration. */
+  temperature?: number;
 };
 
 export type Player = {

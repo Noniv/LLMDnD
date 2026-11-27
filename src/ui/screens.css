@@ -342,3 +342,8 @@ p { margin: 6px 0; }
 .avoid legend { padding: 0; font-family: var(--f-display); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-dim); }
 .avoid .hint { margin: 2px 0 6px; }
 .avoid .checkline { min-height: 40px; }
+
+/* narration temperature slider */
+.temp { margin-top: 14px; }
+.temp input[type=range] { width: 100%; accent-color: var(--gold); min-height: 32px; }
+.temp-ends { display: flex; justify-content: space-between; margin-top: -4px; }

@@ -1,7 +1,7 @@
 // Wires the host engine, the network rooms and the client store together.
 import { create } from 'zustand';
 import { HostEngine, LoopbackTransport, type SaveFile } from '../host/engine';
-import { callDmWithRetry, callText, DEFAULT_MODEL, DEFAULT_PROVIDER } from '../dm/openrouter';
+import { callDmWithRetry, callText, DEFAULT_MODEL, DEFAULT_PROVIDER, DEFAULT_TEMPERATURE } from '../dm/openrouter';
 import { campaignById } from '../content';
 import { ClientRoom, HostRoom, newRoomCode, type RelaySettings } from '../net/room';
 import { APP_VERSION, type ClientMsg } from '../net/protocol';
@@ -68,7 +68,7 @@ class Runtime {
       hostPlayerId: playerId(),
       resume: o.resume,
       msg: (k, p) => msgFor(this.engine?.state.settings.narrationLang ?? lang)(k, p),
-      dm: (x) => callDmWithRetry({ apiKey: getApiKey(), model: model(), provider: provider(), system: x.system, user: x.user, onNarration: x.onNarration }),
+      dm: (x) => callDmWithRetry({ apiKey: getApiKey(), model: model(), provider: provider(), temperature: this.engine?.state.settings.temperature ?? DEFAULT_TEMPERATURE, system: x.system, user: x.user, onNarration: x.onNarration }),
       text: (x) => callText({ apiKey: getApiKey(), model: model(), provider: provider(), ...x }),
       persist: (s) => putSave(s),
       log: (...a) => console.warn('[host]', ...a),

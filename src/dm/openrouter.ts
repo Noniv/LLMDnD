@@ -3,6 +3,8 @@ import { DM_TURN_JSON_SCHEMA, parseDmTurn, type DmTurn } from './schema';
 
 export const DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash-1017';
 export const DEFAULT_PROVIDER = 'wafer/us';
+/** Calm, predictable narration by default; the host can raise it in Table settings. */
+export const DEFAULT_TEMPERATURE = 0.7;
 const URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 /** Model+provider pairs that reject "reasoning off" (e.g. GLM 5.3 Flash on Wafer): use low reasoning for them. */
@@ -76,7 +78,7 @@ export async function callDm(o: CallOpts): Promise<CallResult> {
     model: o.model ?? DEFAULT_MODEL,
     provider: { order: [o.provider ?? DEFAULT_PROVIDER], allow_fallbacks: true, require_parameters: true },
     stream: true,
-    temperature: o.temperature ?? 0.85,
+    temperature: o.temperature ?? DEFAULT_TEMPERATURE,
     max_tokens: o.maxTokens ?? 1400,
     messages: [
       { role: 'system', content: o.system },

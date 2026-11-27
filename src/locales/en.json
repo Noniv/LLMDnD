@@ -89,7 +89,11 @@
     "turnUser": "Username",
     "turnCred": "Credential",
     "turnHint": "Only needed if players on mobile data can't connect.",
-    "veilsHint": "Tick topics the game master must leave out. Nothing is excluded by default."
+    "veilsHint": "Tick topics the game master must leave out. Nothing is excluded by default.",
+    "temperature": "Narration style (temperature)",
+    "tempLow": "Calm, predictable",
+    "tempHigh": "Loose, surprising",
+    "temperatureHint": "Lower values make the game master plainer and more consistent. 0.7 is a good start."
   },
   "veil": {
     "children": "Harm to children",

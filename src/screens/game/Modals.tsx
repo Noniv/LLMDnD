@@ -10,6 +10,7 @@ import { useCampaign, useMe, dispColor, hpColor, type TokenRef } from '../Game';
 import { sfx } from '../../app/sfx';
 import { go } from '../../app/App';
 import { pacing } from '../../game/pacing';
+import { TemperatureSlider } from '../TemperatureSlider';
 
 /* ───────── Roll modal: request → tap/shake → tumble → land → math → outcome ───────── */
 export function RollModal() {
@@ -201,6 +202,7 @@ export function GmPanel({ onClose }: { onClose: () => void }) {
         <Button small onClick={() => eng.extendAct(10)}>{t('gm.extend')}</Button>
         <Button small onClick={() => { eng.skipAct(); onClose(); }}>{t('gm.skip')}</Button>
       </div>
+      <TemperatureSlider value={state.settings.temperature} onChange={(v) => eng.updateSettings({ temperature: v })} />
       <Divider />
       <label className="lbl">{t('gm.edit')}</label>
       <div className="gm-heroes">

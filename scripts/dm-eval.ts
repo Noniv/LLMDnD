@@ -19,7 +19,7 @@ const arg = (k: string, d?: string) => {
 };
 const RUNS = Number(arg('runs', '1'));
 const ONLY = arg('only')?.split(',').map(Number);
-const TEMP = Number(arg('temp', '0.85'));
+const TEMP = Number(arg('temp', '0.7'));
 const REASONING = (arg('reasoning', 'off') as 'off' | 'low');
 const LABEL = arg('label', PROMPT_VERSION)!;
 const MODEL = arg('model');

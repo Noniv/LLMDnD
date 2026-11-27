@@ -91,7 +91,11 @@
     "turnUser": "Użytkownik",
     "turnCred": "Hasło",
     "turnHint": "Potrzebne tylko, gdy gracze na danych komórkowych nie mogą się połączyć.",
-    "veilsHint": "Zaznacz tematy, które MG ma pominąć. Domyślnie nic nie jest wykluczone."
+    "veilsHint": "Zaznacz tematy, które MG ma pominąć. Domyślnie nic nie jest wykluczone.",
+    "temperature": "Styl narracji (temperatura)",
+    "tempLow": "Stonowana, przewidywalna",
+    "tempHigh": "Swobodna, zaskakująca",
+    "temperatureHint": "Niższa wartość sprawia, że MG pisze prościej i spójniej. 0,7 to dobry start."
   },
   "veil": {
     "children": "Krzywda dzieci",

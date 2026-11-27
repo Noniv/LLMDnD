@@ -5,7 +5,7 @@ import { Art } from '../ui/Art';
 import { TopBar } from './common';
 import { go } from '../app/App';
 import { runtime } from '../app/runtime';
-import { DEFAULT_MODEL, DEFAULT_PROVIDER } from '../dm/openrouter';
+import { DEFAULT_MODEL, DEFAULT_PROVIDER, DEFAULT_TEMPERATURE } from '../dm/openrouter';
 import type { Lang } from '../game/types';
 import { sfx } from '../app/sfx';
 
@@ -17,7 +17,7 @@ export function CampaignPick() {
     if (busy) return;
     setBusy(true);
     sfx.bell();
-    await runtime.startHost({ campaignId: id, settings: { narrationLang: lang, tone: 'humour', gore: 'medium', veils: [], model: DEFAULT_MODEL, provider: DEFAULT_PROVIDER } });
+    await runtime.startHost({ campaignId: id, settings: { narrationLang: lang, tone: 'humour', gore: 'medium', veils: [], model: DEFAULT_MODEL, provider: DEFAULT_PROVIDER, temperature: DEFAULT_TEMPERATURE } });
     go('lobby');
   };
   return (
