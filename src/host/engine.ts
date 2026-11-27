@@ -564,7 +564,15 @@ export class HostEngine {
         stream(`${turn1.narration}\n\n${turn2.narration}`, true);
       }
       const final = turn2 ?? turn1;
-      const applied = this.applyTurnEffects(turn2 ? turn2.effects : turn1.effects, beatN);
+      const finalEffects = turn2 ? turn2.effects : turn1.effects;
+      if (this.state.combat.active) {
+        // the DM must run the enemy phase; if it forgot some enemies, they still attack (random living hero)
+        const attacked = new Set(finalEffects.filter((e) => e.type === 'enemyAttack').flatMap((e) => [e.target, e.text]));
+        const fallen = new Set(finalEffects.filter((e) => e.type === 'defeatEnemy').map((e) => e.target));
+        for (const en of this.state.enemies.filter((x) => x.status === 'active' && !attacked.has(x.id) && !fallen.has(x.id)))
+          finalEffects.push({ type: 'enemyAttack', target: en.id, value: null, text: null, item: null });
+      }
+      const applied = this.applyTurnEffects(finalEffects, beatN);
       this.finishBeat(beatN, inputs, turn1, turn2, rollResults, applied.toasts, applied.rolls, final);
       if (applied.endingId) await this.endGame(applied.endingId);
       else await this.enforcePacing();
@@ -676,8 +684,22 @@ export class HostEngine {
     const rng = this.o.rng ?? cryptoRng;
     // nothing internal (clue/node/hero ids, flag names) may reach the players
     const scrub = makeScrubber(this.campaign, this.state);
+    const present = new Set(this.state.scene.present);
+    // match a name by its stem so Polish case endings still count (Solanka → Solankę, Hesk → Heskowi)
+    const stem = (name: string) => {
+      const w = name.toLowerCase().split(' ').slice(-1)[0];
+      return w.length > 5 ? w.slice(0, w.length - 2) : w;
+    };
+    const npcName = (id: string) => this.campaign.npcs.find((n) => n.id === id)?.name ?? '\u0000';
+    const unknownStems = this.campaign.npcs.filter((n) => !this.state.npcs[n.id]?.known && !present.has(n.id)).map((n) => stem(n.name));
     for (const t of [t1, t2, final]) {
       if (!t) continue;
+      // mute NPCs never speak; an NPC who is not here may speak only if this turn's narration brings them in
+      t.npc_lines = t.npc_lines
+        .filter((l) => !this.campaign.npcs.find((n) => n.id === l.npcId)?.mute)
+        .filter((l) => present.has(l.npcId) || t.narration.toLowerCase().includes(stem(npcName(l.npcId))));
+      // suggestions must not name people the heroes have not met yet
+      for (const sg of t.suggestions) sg.options = sg.options.filter((o) => !unknownStems.some((st) => o.toLowerCase().includes(st)));
       for (const l of t.npc_lines) l.line = tidyNarration(scrub(l.line), 40, true);
       t.narration = dropRepeatedQuotes(tidyNarration(scrub(t.narration)), t.npc_lines.map((l) => l.line));
       for (const sg of t.suggestions) sg.options = sg.options.map(scrub).filter(Boolean);

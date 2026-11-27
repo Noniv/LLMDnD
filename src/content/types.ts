@@ -44,6 +44,8 @@ export type CNpc = {
   disposition: number;
   patience: number;
   whenPatienceZero: 'refuse' | 'leave' | 'guards' | 'attack';
+  /** Animals and other NPCs that never speak in words: the engine drops any line given to them. */
+  mute?: boolean;
   combat?: string; // enemy template id if they fight
 };
 

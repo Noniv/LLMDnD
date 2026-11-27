@@ -594,7 +594,8 @@ export function normaliseEffect(e: Effect, s: GameState, c: Campaign): Effect {
     if (text !== e.text) return { ...e, text };
   }
   // a short noun in text with no item object = simple loot ("torch")
-  if (e.type === 'addItem' && !e.item && e.text && !catalogue(c).some((i) => i.id === e.text) && e.text.length <= 32 && !/[.!?]/.test(e.text) && e.text.split(/\s+/).length <= 4)
+  const isPersonName = (x: string) => [...c.npcs.map((n) => n.name), ...s.heroes.map((h) => h.name), ...c.npcs.map((n) => n.id)].some((nm) => nm.toLowerCase().split(' ').includes(x.toLowerCase()) || nm.toLowerCase() === x.toLowerCase());
+  if (e.type === 'addItem' && !e.item && e.text && !isPersonName(e.text) && !catalogue(c).some((i) => i.id === e.text) && e.text.length <= 32 && !/[.!?]/.test(e.text) && e.text.split(/\s+/).length <= 4)
     return { ...e, item: { name: e.text.charAt(0).toUpperCase() + e.text.slice(1), text: '', tags: ['loot'], effect: 'none' }, text: null };
   return e;
 }
