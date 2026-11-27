@@ -16,6 +16,7 @@ export type CAbility = Omit<Ability, 'name' | 'text' | 'uses'> & { name: L10n; t
 export type CHero = {
   id: string;
   name: string;
+  namePl?: string;
   role: Role;
   portrait: string; // artId
   pitch: L10n;
@@ -32,6 +33,8 @@ export type CHero = {
 export type CNpc = {
   id: string;
   name: string;
+  /** Polish name when it contains a title or epithet; omitted for bare personal names. */
+  namePl?: string;
   portrait: string;
   look: L10n;
   voice: L10n;
@@ -70,6 +73,8 @@ export type CNode = {
   npcs: string[];
   clues: CClue[];
   encounters: string[]; // enemy template ids that may appear here
+  /** Enemies already attacking when the tale opens on this node (engine starts the fight on Begin). */
+  ambush?: string[];
 };
 
 export type CAct = {

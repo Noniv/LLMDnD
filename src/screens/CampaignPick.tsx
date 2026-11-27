@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CAMPAIGNS } from '../content';
 import { Art } from '../ui/Art';
-import { Frame } from '../ui/kit';
 import { TopBar } from './common';
 import { go } from '../app/App';
 import { runtime } from '../app/runtime';
@@ -27,17 +26,12 @@ export function CampaignPick() {
       <div className="scroll pick-list">
         {CAMPAIGNS.map((c) => (
           <button key={c.meta.id} className="pick-card" onClick={() => pick(c.meta.id)} disabled={busy} style={{ ['--tint' as string]: c.meta.accent }}>
-            <Frame variant="card" className="pick-frame">
-              <div className="pick-art"><Art id={c.meta.cover} kind="cover" label={c.meta.title[lang]} /></div>
-              <div className="pick-body">
-                <h2 className="smallcaps">{c.meta.title[lang]}</h2>
-                <p>{c.meta.pitch[lang]}</p>
-                <div className="pick-tags">
-                  {c.meta.tags.map((tg) => <span key={tg.en} className="tag">{tg[lang]}</span>)}
-                  <span className="tag num">~2 h · {c.meta.players[0]}–{c.meta.players[1]}</span>
-                </div>
-              </div>
-            </Frame>
+            <div className="pick-art"><Art id={c.meta.cover} kind="cover" label={c.meta.title[lang]} /></div>
+            <div className="pick-body">
+              <h2 className="smallcaps">{c.meta.title[lang]}</h2>
+              <p>{c.meta.pitch[lang]}</p>
+              <span className="pick-meta">{[...c.meta.tags.map((tg) => tg[lang]), `~2 h · ${c.meta.players[0]}–${c.meta.players[1]}`].join(' · ')}</span>
+            </div>
           </button>
         ))}
       </div>

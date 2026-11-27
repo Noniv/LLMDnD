@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient } from '../../app/store';
 import { L, skillMod } from '../../game/rules';
-import { SKILL_IDS, STATS, type Hero, type Item } from '../../game/types';
+import { SKILL_IDS, STATS, type Ability, type Hero, type Item } from '../../game/types';
 import { Art } from '../../ui/Art';
-import { Button, Divider, Frame, Icon, Medallion, Pips } from '../../ui/kit';
+import { Button, Frame, Icon, Medallion, Pips } from '../../ui/kit';
 import { useCampaign, useMe, dispColor } from '../Game';
 import { CondIcon, HpBar } from './Composer';
-import { RoleGlyph } from '../HeroPicker';
+import { sfx } from '../../app/sfx';
 
 const fmt = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
-export function HeroTab({ onUse }: { onUse: (text: string) => void }) {
+export function HeroTab({ onDraft, onUsed }: { onDraft: (text: string) => void; onUsed: () => void }) {
   const { t } = useTranslation();
   const me = useMe();
   const secret = useClient((s) => s.secret);
@@ -20,18 +20,38 @@ export function HeroTab({ onUse }: { onUse: (text: string) => void }) {
   const [item, setItem] = useState<Item | null>(null);
   if (!me) return <p className="pad mist center">{t('composer.spectator')}</p>;
   const canRest = !state.combat.active && state.lastShortRestAct !== state.clock.act && !me.dead;
+  const enemies = state.enemies.filter((e) => e.status === 'active');
+  const myTurn = state.beat.status === 'collecting' && !state.paused && !me.dead && !me.conditions.includes('downed') && !(state.combat.active && state.combat.acted.includes(me.id));
+  const useAbility = (a: Ability) => {
+    send({ t: 'intent', v: 1, kind: 'ability', text: '', abilityId: a.id, targetId: a.mech.kind === 'damage' ? enemies[0]?.id : me.id });
+    sfx.diceRoll();
+    onUsed();
+  };
+  const useItem = (i: Item) => {
+    if (i.effect) {
+      send({ t: 'intent', v: 1, kind: 'item', text: '', itemId: i.id, targetId: i.effect.kind === 'damage' ? enemies[0]?.id : me.id });
+      sfx.tap();
+      onUsed();
+    } else onDraft(t('hero.useItem', { item: i.name }));
+    setItem(null);
+  };
   return (
     <div className="scroll tab-pane">
       <HeroSheet h={me} />
       <h3 className="section-h caps">{t('sheet.abilities')}</h3>
-      <div className="abilities">
-        {me.abilities.map((a) => (
-          <Frame variant="card" key={a.id} className="ability">
-            <div className="row-between"><span className="smallcaps">{a.name}</span><Pips n={a.uses} max={a.max} /></div>
-            <p className="small">{a.text}</p>
-            <span className="mist small caps">{t(`refresh.${a.refresh}`)}</span>
-          </Frame>
-        ))}
+      <div className="list">
+        {me.abilities.map((a) => {
+          const usable = myTurn && a.uses > 0 && (a.mech.kind !== 'damage' || enemies.length > 0);
+          return (
+            <div key={a.id} className="list-row">
+              <div className="list-main">
+                <span className="smallcaps gold">{a.name}</span> <Pips n={a.uses} max={a.max} />
+                <p className="small">{a.text}</p>
+              </div>
+              <Button small variant={usable ? 'primary' : 'ghost'} disabled={!usable} onClick={() => useAbility(a)}>{t('hero.use')}</Button>
+            </div>
+          );
+        })}
       </div>
       <h3 className="section-h caps">{t('sheet.inventory')} <span className="mist num small">{me.inventory.length}/10 · {me.gold} {t('sheet.gold')}</span></h3>
       <div className="inv-grid">
@@ -42,51 +62,60 @@ export function HeroTab({ onUse }: { onUse: (text: string) => void }) {
             {i.qty > 1 && <span className="qty num">×{i.qty}</span>}
           </button>
         ))}
-        {Array.from({ length: Math.max(0, 10 - me.inventory.length) }, (_, k) => <div key={k} className="inv-slot empty" aria-hidden />)}
       </div>
       {item && (
-        <Frame className="item-detail fade-in">
-          <span className="smallcaps">{item.name}</span>
+        <div className="item-detail fade-in">
+          <span className="smallcaps gold">{item.name}</span>
           <p className="small">{item.text}</p>
           <div className="row-gap">
-            <Button small variant="primary" onClick={() => { onUse(t('hero.useItem', { item: item.name })); setItem(null); }}>{t('hero.use')}</Button>
-            <Button small onClick={() => { onUse(t('hero.giveItem', { item: item.name })); setItem(null); }}>{t('hero.give')}</Button>
-            <Button small danger onClick={() => { onUse(t('hero.dropItem', { item: item.name })); setItem(null); }}>{t('hero.drop')}</Button>
+            <Button small variant="primary" disabled={!myTurn} onClick={() => useItem(item)}>{t('hero.use')}</Button>
+            <Button small onClick={() => { onDraft(t('hero.giveItem', { item: item.name })); setItem(null); }}>{t('hero.give')}</Button>
+            <Button small danger onClick={() => { onDraft(t('hero.dropItem', { item: item.name })); setItem(null); }}>{t('hero.drop')}</Button>
           </div>
-        </Frame>
+        </div>
       )}
-      <div className="pad-x" style={{ marginTop: 14 }}>
-        <Button block disabled={!canRest} onClick={() => send({ t: 'intent', v: 1, kind: 'rest', text: '' })}><Icon name="rest" size={18} /> {canRest ? t('hero.rest') : t('hero.restUsed')}</Button>
+      <StatsAndSkills h={me} />
+      <div className="pad-x" style={{ marginTop: 16 }}>
+        <Button block disabled={!canRest} onClick={() => { send({ t: 'intent', v: 1, kind: 'rest', text: '' }); onUsed(); }}><Icon name="rest" size={18} /> {canRest ? t('hero.rest') : t('hero.restUsed')}</Button>
       </div>
       {secret && (
-        <Frame className="secret">
+        <div className="secret">
           <span className="caps lbl arcane"><Icon name="eye" size={16} /> {t('hero.secret')}</span>
           <p>{secret}</p>
-        </Frame>
+        </div>
       )}
     </div>
   );
 }
 
-export function HeroSheet({ h, pub }: { h: Hero; pub?: boolean }) {
+export function HeroSheet({ h }: { h: Hero; pub?: boolean }) {
   const { t } = useTranslation();
   return (
-    <Frame className="sheet">
+    <div className="sheet">
       <div className="sheet-head">
-        <Medallion size={84} ring={h.hp.cur / h.hp.max} ringColor="var(--verdigris)" dim={h.dead}><Art id={h.portrait} kind="portrait" label={h.name} /></Medallion>
-        <div>
+        <Medallion size={64} ring={h.hp.cur / h.hp.max} ringColor="var(--verdigris)" dim={h.dead}><Art id={h.portrait} kind="portrait" label={h.name} /></Medallion>
+        <div className="sheet-id">
           <h2 className="smallcaps">{h.name}</h2>
-          <span className="role-badge caps"><RoleGlyph role={h.role} size={16} /> {t(`role.${h.role}`)}</span>
-          {h.playerName && <span className="mist small"> · {h.playerName}</span>}
-          <p className="small hero-pitch">{h.pitch}</p>
+          <span className="mist small">{t(`role.${h.role}`)}{h.playerName ? ` · ${h.playerName}` : ''}</span>
         </div>
       </div>
+      <p className="small hero-pitch">{h.pitch}</p>
       <HpBar cur={h.hp.cur} max={h.hp.max} big />
       <div className="sheet-line">
-        <span className="num"><Icon name="shield" size={16} /> {t('sheet.ac')} {h.ac}</span>
-        {h.conditions.map((c) => <span key={c} className="cond-line"><CondIcon c={c} /> {t(`cond.${c}`)}</span>)}
+        <span className="ac-line num"><Icon name="shield" size={15} /> {t('sheet.ac')} {h.ac}</span>
+        {h.conditions.map((c) => <span key={c} className="cond-line"><CondIcon c={c} size={16} /> {t(`cond.${c}`)}</span>)}
         {h.dead && <span className="ember caps">{t('sheet.spirit')}</span>}
       </div>
+    </div>
+  );
+}
+
+/** Reference numbers, collapsed by default: six stats and every skill with its total bonus. */
+export function StatsAndSkills({ h }: { h: Hero }) {
+  const { t } = useTranslation();
+  return (
+    <details className="stats-details">
+      <summary className="caps">{t('hero.statsSkills')}</summary>
       <div className="stats-row">
         {STATS.map((s) => (
           <div key={s} className="stat">
@@ -95,20 +124,15 @@ export function HeroSheet({ h, pub }: { h: Hero; pub?: boolean }) {
           </div>
         ))}
       </div>
-      {!pub && (
-        <>
-          <Divider variant="plain" />
-          <div className="skills">
-            {SKILL_IDS.filter((s) => s.length > 3).map((s) => (
-              <span key={s} className={`skill ${h.proficient.includes(s) ? 'prof' : ''}`}>
-                <span>{t(`skill.${s}`)}</span>
-                <span className="num">{fmt(skillMod(h, s))}</span>
-              </span>
-            ))}
-          </div>
-        </>
-      )}
-    </Frame>
+      <div className="skills">
+        {SKILL_IDS.filter((s) => s.length > 3).map((s) => (
+          <span key={s} className={`skill ${h.proficient.includes(s) ? 'prof' : ''}`}>
+            <span>{t(`skill.${s}`)}</span>
+            <span className="num">{fmt(skillMod(h, s))}</span>
+          </span>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -138,7 +162,7 @@ export function PartyTab() {
                   </div>
                 </div>
               </button>
-              {open === h.id && <HeroSheet h={h} pub />}
+              {open === h.id && <div className="party-open"><HeroSheet h={h} /><StatsAndSkills h={h} /></div>}
             </div>
           );
         })}

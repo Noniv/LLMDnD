@@ -318,7 +318,7 @@
     "clue": "Trop: {{text}}",
     "npcWarm": "{{name}} nabiera do was sympatii",
     "npcCold": "{{name}} chłodnieje wobec was",
-    "npcPatience": "Cierpliwość: {{name}} {{n}}",
+    "npcPatience": "{{name}} traci cierpliwość ({{n}}/3)",
     "enemyDown": "{{name}} pada",
     "enemy_dead": "{{name}} pada",
     "enemy_fled": "{{name}} ucieka",
@@ -394,7 +394,8 @@
     "dropItem": "Wyrzucam: {{item}}",
     "rest": "Krótki odpoczynek (raz na akt)",
     "restUsed": "W tym akcie już był odpoczynek",
-    "secret": "Twój sekret"
+    "secret": "Twój sekret",
+    "statsSkills": "Cechy i umiejętności"
   },
   "party": {
     "downed": "Nieprzytomny · znaki {{n}}/3"

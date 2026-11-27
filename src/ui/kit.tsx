@@ -7,9 +7,8 @@ export function Frame({ children, variant = 'panel', className = '', style, draw
     <div className={`frame frame-${variant} ${className}`} style={style} onClick={onClick}>
       <svg className={`frame-svg ${draw ? 'draw' : ''}`} preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden>
         <path d="M3,0.6 H97 L99.4,3 V97 L97,99.4 H3 L0.6,97 V3 Z" fill="none" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-        {variant !== 'card' && <path d="M5,2.2 H95 L97.8,5 V95 L95,97.8 H5 L2.2,95 V5 Z" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
       </svg>
-      {variant !== 'card' && <Finials />}
+      {variant === 'modal' && <Finials />}
       {children}
     </div>
   );
@@ -71,7 +70,6 @@ function BtnShape({ variant }: { variant: BtnProps['variant'] }) {
       <svg className="btn-shape" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden>
         <path className="fill" d="M24 2 H176 A22 22 0 0 1 176 46 H24 A22 22 0 0 1 24 2 Z" fill="none" />
         <path d="M24 2 H176 A22 22 0 0 1 176 46 H24 A22 22 0 0 1 24 2 Z" fill="none" stroke="currentColor" strokeWidth="1" {...common} />
-        <path d="M24 6 H176 A18 18 0 0 1 176 42 H24 A18 18 0 0 1 24 6 Z" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1" {...common} />
       </svg>
     );
   if (variant === 'crescent')
@@ -87,7 +85,6 @@ function BtnShape({ variant }: { variant: BtnProps['variant'] }) {
     <svg className="btn-shape" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden>
       <path className="fill" d="M10 2 H190 L198 10 V38 L190 46 H10 L2 38 V10 Z" fill="none" />
       <path d="M10 2 H190 L198 10 V38 L190 46 H10 L2 38 V10 Z" fill="none" stroke="currentColor" strokeWidth="1" {...common} />
-      <path d="M12 6 H188 L194 12 V36 L188 42 H12 L6 36 V12 Z" fill="none" stroke="currentColor" strokeOpacity=".4" strokeWidth="1" {...common} />
     </svg>
   );
 }

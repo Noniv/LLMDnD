@@ -6,6 +6,7 @@ import { buildSystemPrompt, buildUserMessage, describeIntent } from '../dm/promp
 import type { CallResult } from '../dm/openrouter';
 import type { DmTurn, Effect } from '../dm/schema';
 import { pacing } from '../game/pacing';
+import { localizeCampaign } from '../content/localize';
 import { L, applyEffects, bestWeapon, cryptoRng, damageEnemy, healHero, moraleBreaks, newGame, resolveAttack, resolveCheck, rollDice, shortRest, deathSave, CONFIG, type Rng, type Toast } from '../game/rules';
 import type { FeedEntry, GameState, Hero, Intent, PendingRoll, RollResult, Settings, Skill } from '../game/types';
 import { APP_VERSION, type ClientMsg, type HostMsg, type HostTransport, type PrivateData } from '../net/protocol';
@@ -97,7 +98,9 @@ export class HostEngine {
   listeners = new Set<(s: GameState) => void>();
 
   constructor(private o: Opts) {
-    this.campaign = o.campaign;
+    // o.campaign is the base (English) campaign; names follow the table's narration language
+    const lang = o.resume?.state.settings.narrationLang ?? o.settings.narrationLang;
+    this.campaign = localizeCampaign(o.campaign, lang);
     this.timing = { ...TIMING, ...o.timing };
     if (o.resume) {
       this.state = structuredClone(o.resume.state);
@@ -113,7 +116,7 @@ export class HostEngine {
         if (o.resume!.recap) s.feed.push({ kind: 'previously', id: nid('f'), text: o.resume!.recap, ts: Date.now() });
       });
     } else {
-      const s = newGame(o.campaign, o.settings);
+      const s = newGame(this.campaign, o.settings);
       for (const h of s.heroes) {
         this.priv[h.id] = { secret: h.secrets, notes: [] };
         delete h.secrets;
@@ -269,13 +272,29 @@ export class HostEngine {
     this.mutate((s) => {
       s.phase = 'play';
       s.startedAt = Date.now();
-      s.feed.push({ kind: 'beat', id: nid('b'), seq: s.seq, inputs: [], narration: `${L(this.campaign.meta.opening, lang)} ${L(node.readAloud, lang)}`, npcLines: [], rolls: [], toasts: [], ts: Date.now() });
+      // The opening is the authored read-aloud, shown once. The DM speaks only after the players act,
+      // so the table starts on a still scene instead of several unprompted turns.
+      const narration = L(node.readAloud, lang);
+      s.feed.push({ kind: 'beat', id: nid('b'), seq: s.seq, inputs: [], narration, npcLines: [], rolls: [], toasts: [], ts: Date.now() });
+      s.chronicle.recent.push({ inputs: '(opening scene, shown to players)', narration });
     });
-    await this.runBeat([]);
+    // tales that open mid-fight start with the enemies already on the field
+    if (node.ambush?.length) {
+      const res = applyEffects(this.state, this.campaign, [{ type: 'startCombat', target: null, value: null, text: node.ambush.join(','), item: null }], this.o.rng ?? cryptoRng, this.o.msg);
+      this.mutate((d) => { Object.assign(d, res.state); d.seq = this.state.seq; });
+    }
+    await this.save();
   }
 
+  /** Resuming shows the "Previously…" card and waits for the players; no DM call. */
   async resumePlay() {
     if (this.state.phase !== 'play') return;
+    await this.save();
+  }
+
+  /** GM tool: ask the DM to move the scene on without player input. */
+  async nudge() {
+    if (this.state.phase !== 'play' || this.state.beat.status !== 'collecting') return;
     await this.runBeat([]);
   }
 
@@ -657,7 +676,7 @@ export class HostEngine {
         seq: d.seq,
         inputs: inputs.filter((i) => i.kind !== 'ask').map((i) => ({ heroId: i.heroId, kind: i.kind, text: i.note && i.kind !== 'say' ? `${i.text} · ${i.note}` : i.text })),
         narration,
-        npcLines: [...t1.npc_lines, ...(t2?.npc_lines ?? [])].filter((l) => d.npcs[l.npcId]).slice(0, 4),
+        npcLines: [...t1.npc_lines, ...(t2?.npc_lines ?? [])].filter((l) => d.npcs[l.npcId]).slice(0, 2),
         rolls: [...visibleRolls, ...deathRolls],
         toasts: [...toasts, ...extraToasts],
         ts: Date.now(),
@@ -883,7 +902,28 @@ export class HostEngine {
     });
   }
   updateSettings(p: Partial<Settings>) {
+    const langChanged = p.narrationLang && p.narrationLang !== this.state.settings.narrationLang;
     this.mutate((d) => { Object.assign(d.settings, p); });
+    if (langChanged) this.relocalize();
+  }
+
+  /** In the lobby, rebuild hero texts, names and the opening quest in the new narration language. */
+  private relocalize() {
+    if (this.state.phase !== 'lobby') return;
+    this.campaign = localizeCampaign(this.o.campaign, this.state.settings.narrationLang);
+    const fresh = newGame(this.campaign, this.state.settings);
+    for (const h of fresh.heroes) {
+      this.priv[h.id] = { ...(this.priv[h.id] ?? { notes: [] }), secret: h.secrets };
+      delete h.secrets;
+    }
+    this.mutate((d) => {
+      d.heroes = fresh.heroes.map((h) => {
+        const old = d.heroes.find((x) => x.id === h.id);
+        return { ...h, playerId: old?.playerId, playerName: old?.playerName };
+      });
+      d.quests = fresh.quests;
+    });
+    for (const h of this.state.heroes) if (h.playerId) this.sendToPlayer(h.playerId, { t: 'private', v: 1, entry: { kind: 'system', id: nid('f'), text: '', ts: Date.now() }, secret: this.priv[h.id]?.secret });
   }
 
   // ───────── clock ─────────

@@ -24,8 +24,8 @@ const mk = async (name) => {
   return p;
 };
 const linkOf = (h) => h.evaluate(() => `/#j=${JSON.parse(localStorage.getItem('gt.activeHost')).code}`);
-const beats = (p) => p.locator('.beat-card-wrap').count();
-const waitIdle = (p, n) => p.waitForFunction((k) => document.querySelectorAll('.beat-card-wrap').length >= k && !document.querySelector('.streaming'), n, { timeout: 90000 });
+const beats = (p) => p.locator('.beat').count();
+const waitIdle = (p, n) => p.waitForFunction((k) => document.querySelectorAll('.beat').length >= k && !document.querySelector('.beat.live'), n, { timeout: 90000 });
 
 const host = await mk('Host');
 await host.goto(URL + '#/host');
@@ -44,8 +44,8 @@ await pl.locator('.hero-card:not(.mine) .btn.primary').nth(1).click();
 await host.waitForTimeout(800);
 await host.locator('.begin-bar .btn').click();
 await pl.waitForSelector('.game', { timeout: 30000 });
-await waitIdle(host, 2);
-const heroName = await pl.locator('.hero-strip .smallcaps').first().textContent();
+await waitIdle(host, 1);
+const heroName = await pl.locator('.me-name').first().textContent();
 log('player hero', heroName);
 
 // 1) player reload
@@ -59,7 +59,7 @@ for (let i = 0; i < 12; i++) {
 }
 await pl.screenshot({ path: join(out, 'player-reload.png') });
 await pl.waitForSelector('.game', { timeout: 5000 });
-const heroAfter = await pl.locator('.hero-strip .smallcaps').first().textContent();
+const heroAfter = await pl.locator('.me-name').first().textContent();
 results.playerReload = heroAfter === heroName;
 log('1) player reload rebinds hero:', results.playerReload);
 
@@ -68,7 +68,7 @@ await pl.fill('.composer textarea', 'I keep watch on the crowd.');
 await pl.locator('.composer .send').click();
 await host.fill('.composer textarea', 'I ask the priest what he fears.');
 await host.locator('.composer .send').click();
-await waitIdle(host, 3);
+await waitIdle(host, 2);
 await host.waitForTimeout(1500);
 const beatsBefore = await beats(host);
 
@@ -94,7 +94,7 @@ await pl.screenshot({ path: join(out, 'player-after-host-reload.png') });
 
 // 3) save and end → continue → new code
 await waitIdle(host, restoredBeats);
-await host.locator('.crown').click();
+await host.locator('.band-btn.gold').click();
 await host.locator('.gm-grid ~ .row-gap .btn').nth(1).click(); // Save and end for tonight
 await host.waitForSelector('.landing', { timeout: 60000 });
 await host.locator('.landing-actions .btn').nth(1).click(); // Continue a table

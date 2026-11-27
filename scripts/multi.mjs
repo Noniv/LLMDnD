@@ -61,10 +61,10 @@ await host.locator('.begin-bar .btn').click();
 log('begin');
 for (const p of [host, ...players]) await p.waitForSelector('.game', { timeout: 30000 });
 const waitBeat = async (n) => {
-  await host.waitForFunction((k) => document.querySelectorAll('.beat-card-wrap').length >= k && !document.querySelector('.streaming'), n, { timeout: 120000 });
+  await host.waitForFunction((k) => document.querySelectorAll('.beat').length >= k && !document.querySelector('.beat.live'), n, { timeout: 120000 });
   await host.waitForTimeout(1500);
 };
-await waitBeat(2);
+await waitBeat(1);
 log('opening done');
 await shot(players[0], 'p1-opening');
 
@@ -76,9 +76,9 @@ for (let b = 0; b < 6; b++) {
   for (const [i, p] of all.entries()) {
     // answer any roll requests
     if (await p.locator('.roll-modal .btn.primary').count()) await p.locator('.roll-modal .btn.primary').click().catch(() => {});
-    if (inCombat && (await p.locator('.combat-actions .act-btn.primary:not([disabled])').count())) {
-      await p.locator('.combat-actions .act-btn.primary').click();
-      if (await p.locator('.target-row .target').count()) await p.locator('.target-row .target').first().click();
+    if (inCombat && (await p.locator('.combat-row .act-btn.attack:not([disabled])').count())) {
+      await p.locator('.combat-row .act-btn.attack').click();
+      if (await p.locator('.picker .target').count()) await p.locator('.picker .target').first().click();
     } else if (await p.locator('.composer textarea').count()) {
       const lines = ['I draw my weapon and charge the nearest ghoul!', 'I shoot at the ghoul dragging the chest.', 'I kneel by Maud and press on her wound.', 'I look around for more of them in the trees.'];
       await p.fill('.composer textarea', lines[(i + b) % lines.length]).catch(() => {});
@@ -87,10 +87,10 @@ for (let b = 0; b < 6; b++) {
   }
   // roll requests may arrive mid-beat
   const deadline = Date.now() + 120000;
-  const before = await host.locator('.beat-card-wrap').count();
+  const before = await host.locator('.beat').count();
   while (Date.now() < deadline) {
     for (const p of all) if (await p.locator('.roll-modal .btn.primary').count()) { await p.locator('.roll-modal .btn.primary').click().catch(() => {}); log('rolled'); }
-    const done = await host.evaluate((k) => document.querySelectorAll('.beat-card-wrap').length > k && !document.querySelector('.streaming'), before);
+    const done = await host.evaluate((k) => document.querySelectorAll('.beat').length > k && !document.querySelector('.beat.live'), before);
     if (done) break;
     await host.waitForTimeout(700);
   }

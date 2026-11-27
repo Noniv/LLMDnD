@@ -50,14 +50,11 @@ export function Lobby() {
     <main className="screen">
       <TopBar title={t('lobby.title')} onBack={() => { runtime.endHosting(); go(''); }} />
       <div className="scroll lobby" style={{ ['--tint' as string]: c.meta.accent }}>
-        <Frame variant="card" className="lobby-banner">
-          <div className="lobby-banner-art"><Art id={c.meta.cover} kind="cover" label={c.meta.title[lang]} /></div>
-          <div className="lobby-banner-text">
-            <h2 className="smallcaps">{c.meta.title[lang]}</h2>
-            <p>{c.meta.pitch[lang]}</p>
-            <span className="tag num">~2 h · 1–8</span>
-          </div>
-        </Frame>
+        <div className="lobby-banner">
+          <div className="pick-art lobby-art"><Art id={c.meta.cover} kind="cover" label={c.meta.title[lang]} /></div>
+          <h2 className="smallcaps">{c.meta.title[lang]}</h2>
+          <p className="pick-meta">{c.meta.pitch[lang]}</p>
+        </div>
         <RoomCode />
         <Seats />
         <NameField />

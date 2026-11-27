@@ -19,7 +19,7 @@ await page.locator('.settings-body .btn').first().click();
 await page.waitForSelector('.settings .verdigris');
 await page.locator('.hero-card .btn.primary').first().click();
 await page.locator('.begin-bar .btn').click();
-await page.waitForFunction(() => document.querySelectorAll('.beat-card-wrap').length >= 2 && !document.querySelector('.streaming'), null, { timeout: 60000 });
+await page.waitForFunction(() => document.querySelectorAll('.beat').length >= 1 && !document.querySelector('.beat.live'), null, { timeout: 60000 });
 await page.waitForTimeout(3000);
 const shot = (n) => page.screenshot({ path: join(out, `${n}.png`) });
 // roll request
@@ -31,11 +31,11 @@ await page.waitForTimeout(1700);
 await shot('21-roll-result');
 await page.waitForTimeout(3000);
 // token sheet
-await page.locator('.tokens button').first().click();
+await page.locator('.band-tokens button').first().click();
 await page.waitForTimeout(700);
 await shot('22-token-sheet');
 await page.mouse.click(195, 100);
-await page.locator('.xcard-btn').click();
+await page.locator('.band-btn:not(.gold)').click();
 await page.waitForTimeout(600);
 await shot('23-xcard');
 await page.mouse.click(195, 100);

@@ -47,7 +47,7 @@ await shot('05-lobby-hero');
 await page.locator('.begin-bar .btn').click();
 await page.waitForSelector('.game');
 await shot('06-game-start');
-await page.waitForFunction(() => document.querySelectorAll('.beat-card-wrap').length >= 2 && !document.querySelector('.streaming'), null, { timeout: 60000 });
+await page.waitForFunction(() => document.querySelectorAll('.beat').length >= 1 && !document.querySelector('.beat.live'), null, { timeout: 60000 });
 await page.waitForTimeout(3500);
 await shot('07-game-opening');
 const action = lang === 'pl' ? 'Podchodzę do trumny i pytam księdza, co tu się dzieje.' : 'I step up to the coffin and ask the priest what is going on.';
@@ -55,7 +55,7 @@ await page.fill('.composer textarea', action);
 await page.click('.composer .send');
 await page.waitForTimeout(1500);
 await shot('08-thinking');
-await page.waitForFunction(() => document.querySelectorAll('.beat-card-wrap').length >= 3 && !document.querySelector('.streaming'), null, { timeout: 90000 });
+await page.waitForFunction(() => document.querySelectorAll('.beat').length >= 2 && !document.querySelector('.beat.live'), null, { timeout: 90000 });
 // a roll may be pending
 if (await page.locator('.roll-modal .btn.primary').count()) {
   await shot('09-roll-request');
@@ -70,7 +70,7 @@ for (const [i, tab] of ['hero', 'party', 'map', 'journal'].entries()) {
   await shot(`11-tab-${tab}`);
 }
 await page.locator('.tabs button').first().click();
-await page.locator('.crown').click();
+await page.locator('.band-btn.gold').click();
 await shot('12-gm');
 await page.keyboard.press('Escape');
 console.log('errors:', errors.length ? errors : 'none');

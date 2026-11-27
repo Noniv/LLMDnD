@@ -316,7 +316,7 @@
     "clue": "Clue: {{text}}",
     "npcWarm": "{{name}} warms to you",
     "npcCold": "{{name}} cools toward you",
-    "npcPatience": "{{name}}'s patience: {{n}}",
+    "npcPatience": "{{name}} is losing patience ({{n}}/3)",
     "enemyDown": "{{name}} falls",
     "enemy_dead": "{{name}} falls",
     "enemy_fled": "{{name}} flees",
@@ -392,7 +392,8 @@
     "dropItem": "I drop my {{item}}",
     "rest": "Short rest (once per act)",
     "restUsed": "Rest used this act",
-    "secret": "Your secret"
+    "secret": "Your secret",
+    "statsSkills": "Stats & skills"
   },
   "party": {
     "downed": "Down · {{n}}/3 marks"

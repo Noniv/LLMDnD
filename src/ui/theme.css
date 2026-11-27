@@ -103,7 +103,7 @@ img, svg { display: block; }
   background: linear-gradient(180deg, rgba(22, 33, 63, 0.92), rgba(14, 22, 48, 0.94));
   clip-path: polygon(var(--notch) 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% calc(100% - var(--notch)), calc(100% - var(--notch)) 100%, var(--notch) 100%, 0 calc(100% - var(--notch)), 0 var(--notch));
 }
-.frame-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: var(--gold-dim); overflow: visible; }
+.frame-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: rgba(226, 182, 110, 0.32); overflow: visible; }
 .frame-svg.draw path, .frame-svg.draw rect { stroke-dasharray: 3000; stroke-dashoffset: 3000; animation: draw 600ms var(--ease) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 .fade-in { animation: fadeIn 300ms 150ms var(--ease) both; }

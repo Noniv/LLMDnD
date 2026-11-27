@@ -197,7 +197,7 @@ export function GmPanel({ onClose }: { onClose: () => void }) {
         <Button small onClick={() => eng.setPaused(!state.paused)}><Icon name={state.paused ? 'play' : 'pause'} size={16} /> {state.paused ? t('gm.resume') : t('gm.pause')}</Button>
         <Button small disabled={state.beat.status !== 'collecting' || !state.beat.intents.length} onClick={() => { eng.closeBeat(); onClose(); }}>{t('gm.resolveNow')}</Button>
         <Button small disabled={state.beat.status !== 'collecting'} onClick={() => { void eng.rerollLast(); onClose(); }}>{t('gm.reroll')}</Button>
-        <Button small onClick={() => { void eng.resumePlay(); onClose(); }}>{t('gm.nudge')}</Button>
+        <Button small onClick={() => { void eng.nudge(); onClose(); }}>{t('gm.nudge')}</Button>
         <Button small onClick={() => eng.extendAct(10)}>{t('gm.extend')}</Button>
         <Button small onClick={() => { eng.skipAct(); onClose(); }}>{t('gm.skip')}</Button>
       </div>

@@ -5,6 +5,7 @@ import type { CHero } from './types';
 type HeroSpec = {
   id: string;
   name: string;
+  namePl?: string;
   portrait: string;
   pitch: L10n;
   secret: L10n;
@@ -19,6 +20,7 @@ export function hero(role: Role, s: HeroSpec): CHero {
   return {
     id: s.id,
     name: s.name,
+    namePl: s.namePl,
     role,
     portrait: s.portrait,
     pitch: s.pitch,
