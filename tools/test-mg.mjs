@@ -155,6 +155,16 @@ const SCENARIUSZE = {
     gracz(g, 'ewelina', 'Idziemy do jaskini pod latarnią. Podaję strażnikowi przemytników hasło, które powiedział nam karczmarz.');
     await tura(g, 'fakt tylko w kronice (hasło: Słona Wdowa)');
   },
+  async wlasna() {
+    const g = gra('wlasna', ['brann', 'ysolde', 'kasper'], 0);
+    g.wlasna = 'Miejsce: zamek Czarny Bród w górach, środek zimy, śnieżyca. Scena otwierająca: na uczcie u barona Ottona Krzywca wszystkim gościom nagle gasną świece, a gdy znów się zapalają, baron leży martwy z twarzą w misce zupy. Co wiedzą bohaterowie: baron zaprosił ich, bo ktoś mu groził. Obiecał 40 złotych.';
+    await tura(g, 'własna przygoda — pełny opis');
+    gracz(g, 'kasper', 'Wącham zupę barona.');
+    await tura(g, 'własna przygoda — dalej');
+    const h = gra('wlasna', ['mira', 'oskar'], 0);
+    h.wlasna = 'Smok porwał córkę młynarza i odleciał w góry.';
+    await tura(h, 'własna przygoda — bardzo krótki opis');
+  },
   async final() {
     const g = gra('korona', ['brann', 'tadeusz', 'bezimienny'], 100);
     g.kronika = '- Drużyna obroniła Abla przed ludźmi w maskach z kory, ale Abel zmarł w drodze.\n- Klucz do kurhanu ma Bezimienny.\n- Przywódczyni ludzi w maskach to zielarka Wiesława z wioski Brzeziny. Chce obudzić Pustego Króla, bo wierzy, że przywróci jej zmarłego syna.\n- Drużyna dotarła do kurhanu. Nów jest dziś w nocy.';

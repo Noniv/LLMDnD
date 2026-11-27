@@ -112,6 +112,8 @@ h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .14em; color: v
 .kampanie span { font-size: 16px; color: var(--tekst2); }
 .pole { display: flex; gap: 8px; }
 .pole input, .ustaw select, .ustaw input[type=number] { flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; background: var(--tlo2); border: 1px solid var(--linia); border-radius: 6px; color: var(--tekst); font-size: 17px; }
+.opis { display: block; width: 100%; margin-top: 8px; padding: 10px 12px; resize: vertical; min-height: 140px; background: var(--tlo2); border: 1px solid var(--linia); border-radius: 6px; color: var(--tekst); font-size: 17px; line-height: 1.4; }
+.opis:focus { outline: none; border-color: var(--zloto); }
 .ustaw { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--tekst2); }
 .ustaw label { display: grid; gap: 4px; }
 details summary { cursor: pointer; color: var(--zloto); font-size: 16px; margin-top: 12px; }
@@ -135,6 +137,14 @@ details summary { cursor: pointer; color: var(--zloto); font-size: 16px; margin-
 .m-mg { font-size: 21px; line-height: 1.5; color: var(--tekst); padding: 4px 2px; }
 .m-mg p { margin: 0 0 .55em; } .m-mg p:last-child { margin-bottom: 0; }
 .m-mg strong { color: var(--zloto-j); font-weight: 600; }
+.m-mg .cyt { color: #f4e8cc; font-style: italic; }
+/* dialog postaci niezależnej: imię kapitalikami nad wypowiedzią, złota linia z lewej */
+.dlg { position: relative; margin: .2em 0 .75em; padding: 6px 4px 8px 18px; border-left: 2px solid var(--kol, var(--zloto)); background: linear-gradient(90deg, color-mix(in srgb, var(--kol, var(--zloto)) 10%, transparent), transparent 85%); border-radius: 0 10px 10px 0; }
+.dlg::before { content: ''; position: absolute; left: -5px; top: 12px; width: 8px; height: 8px; background: var(--tlo); border: 1px solid var(--kol, var(--zloto)); transform: rotate(45deg); }
+.dlg-kto { display: block; font-family: var(--f-nag); font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--kol, var(--zloto)); margin-bottom: 1px; }
+.dlg-tresc { display: block; font-style: italic; color: #f6ecd6; }
+.dlg-tresc::before { content: '„'; } .dlg-tresc::after { content: '”'; }
+.m-mg.pisze > :last-child::after { content: '▍'; font-style: normal; color: var(--zloto); animation: mig 1s steps(2) infinite; }
 .m-mg::before { content: ''; display: block; height: 14px; margin: 0 auto 8px; width: 120px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14'%3E%3Cpath d='M0 7h48M72 7h48' stroke='%23d9b26a' stroke-opacity='.55'/%3E%3Cpath d='M60 1l6 6-6 6-6-6z' fill='none' stroke='%23d9b26a'/%3E%3Ccircle cx='60' cy='7' r='1.6' fill='%23d9b26a'/%3E%3C/svg%3E"); }
 .m-gr { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; }
 .m-gr .med { width: 32px; height: 32px; flex: none; margin-top: 2px; }
@@ -146,7 +156,6 @@ details summary { cursor: pointer; color: var(--zloto); font-size: 16px; margin-
 .m-sys::before { content: '◆ '; font-style: normal; font-size: 10px; vertical-align: 2px; }
 .m-rzut { align-self: center; text-align: center; font-family: var(--f-nag); font-size: 13px; letter-spacing: .04em; color: var(--zloto-j); border: 1px solid var(--linia); border-radius: 16px; padding: 6px 14px; background: rgba(217,178,106,.06); }
 .m-rzut.ok { border-color: var(--zielen); } .m-rzut.zle { border-color: var(--czerwien); }
-.pisze::after { content: '▍'; color: var(--zloto); animation: mig 1s steps(2) infinite; }
 .kropki { color: var(--zloto); font-style: italic; font-size: 18px; }
 .kropki span { animation: kr 1.4s infinite; opacity: .2; } .kropki span:nth-child(2) { animation-delay: .2s; } .kropki span:nth-child(3) { animation-delay: .4s; }
 @keyframes kr { 40% { opacity: 1; } }
@@ -273,6 +282,11 @@ details summary { cursor: pointer; color: var(--zloto); font-size: 16px; margin-
     <div id="p-gospodarz" hidden>
       <h2>Przygoda</h2>
       <div class="kampanie" id="p-kampanie"></div>
+      <div id="p-wlasna-box" class="rama" style="margin-top:12px" hidden>
+        <label class="maly" for="p-wlasna">Opisz początek historii. Mistrz Gry dostanie tylko to, resztę wymyśli w trakcie gry.</label>
+        <textarea id="p-wlasna" class="opis" rows="7" maxlength="2000" placeholder="Miejsce: gdzie jesteście i jaka jest pora roku.&#10;Scena otwierająca: co dzieje się w pierwszej chwili gry.&#10;Co wiedzą bohaterowie: kto im zlecił zadanie, ile płaci, czego się boją."></textarea>
+        <p class="maly" id="p-wlasna-licz" style="margin:4px 0 0;text-align:right"></p>
+      </div>
       <h2>Mistrz Gry</h2>
       <div class="rama">
         <label class="maly" for="p-klucz">Klucz API OpenRouter (zostaje tylko na tym urządzeniu)</label>
@@ -381,7 +395,17 @@ Co wiedzą bohaterowie: Pracownia Velii jest przy ulicy Szklarskiej, po drugiej 
 Scena otwierająca: Drużyna eskortuje starego grabarza Abla Wronika do Kurhanu Pustego Króla, gdzie przed nowiem musi odnowić pieczęcie. Z mgły wylatuje bełt i trafia Abla w bok. Spomiędzy drzew wychodzą postacie w maskach z kory. Abel, krwawiąc, wciska najbliższemu bohaterowi żelazny klucz i chrypi: „To klucz do kurhanu. Jeśli nie odnowimy pieczęci do nowiu, martwy król się obudzi i wyjdzie na wioski. Ci w maskach chcą właśnie tego.”
 
 Co wiedzą bohaterowie: Do kurhanu jest pół dnia drogi przez bagna. Abel obiecał 30 złotych koron. Legenda mówi, że król został pochowany bez serca.` },
+  { id: 'wlasna', tytul: 'Własna przygoda', zajawka: 'Gospodarz sam opisuje, od czego zaczyna się historia.', tekst: '' },
 ];
+const WLASNA_MAX = 2000;
+const WLASNA_MIN = 40;
+// Tekst początku kampanii; dla własnej przygody — opis gospodarza.
+function tekstKampanii(gra) {
+  const kamp = KAMPANIE.find(k => k.id === gra.kampania) || KAMPANIE[0];
+  if (kamp.id !== 'wlasna') return kamp.tekst;
+  return 'Ten początek napisał gospodarz gry. Trzymaj się go. Jeśli brakuje w nim miejsca, sceny otwierającej albo tego, co wiedzą bohaterowie, dopowiedz to sam w tym samym duchu.\n\n' +
+    String(gra.wlasna || '').slice(0, WLASNA_MAX);
+}
 
 const PROMPT = `Jesteś Mistrzem Gry w mrocznej przygodzie fantasy. Przy jednym stole siedzi {N} graczy, każdy prowadzi jedną postać.
 Sesja trwa około 2 godzin. Dostajesz tylko POCZĄTEK historii — całą resztę wymyślasz sam, na bieżąco, reagując na graczy.
@@ -398,7 +422,7 @@ NAJWAŻNIEJSZA ZASADA — PROSTY JĘZYK:
 
 Styl:
 - Pisz zwięźle, zwykle 2–5 zdań (scena otwierająca i finał mogą być dłuższe; gdy naraz pisze wielu graczy, każdemu poświęć najwyżej 1–2 zdania). Czas teraźniejszy. Mów do drużyny, postacie wymieniaj z imienia.
-- Wypowiedzi postaci niezależnych zapisuj jako: **Imię:** „treść”.
+- Każdą wypowiedź postaci niezależnej zapisuj w osobnym akapicie (pusta linia przed i po) dokładnie tak: **Imię:** „treść”. Gdy imienia nie znasz, użyj opisu, np. **Stary rybak:** „…”. Nie wplataj wypowiedzi w zdania narracji.
 - Odpowiadaj na wszystkie nowe wiadomości naraz — to grupa, nie pojedynczy gracz. Daj pole do działania także cichszym osobom.
 - Nie mów i nie decyduj za postacie graczy. Opisujesz świat i skutki ich działań, a oni sami mówią, co robią.
 
@@ -508,7 +532,7 @@ function linijkaCzasu(min) {
 function zbudujZapytanie(gra) {
   const ids = Object.keys(gra.postacie);
   const kamp = KAMPANIE.find(k => k.id === gra.kampania);
-  const system = PROMPT.replace('{N}', ids.length) + '\n\n=== POCZĄTEK KAMPANII: ' + kamp.tytul + ' ===\n' + kamp.tekst;
+  const system = PROMPT.replace('{N}', ids.length) + '\n\n=== POCZĄTEK KAMPANII: ' + kamp.tytul + ' ===\n' + tekstKampanii(gra);
   const msgs = [{ role: 'system', content: system }];
   if (gra.kronika) {
     msgs.push({ role: 'user', content: 'KRONIKA — streszczenie wcześniejszej części sesji:\n' + gra.kronika });
@@ -1017,6 +1041,9 @@ async function sprawdzKlucz() {
 async function zacznij() {
   const blad = $('#p-blad'); blad.textContent = '';
   if (!gra.gracze[PID]?.postac) { blad.textContent = 'Wybierz najpierw swoją postać.'; return; }
+  if (gra.kampania === 'wlasna' && (gra.wlasna || '').trim().length < WLASNA_MIN) {
+    blad.textContent = `Opisz początek własnej przygody (co najmniej ${WLASNA_MIN} znaków).`; $('#p-wlasna').focus(); return;
+  }
   if (!kluczOk && !(await sprawdzKlucz())) { blad.textContent = 'Potrzebny jest działający klucz API.'; return; }
   gra.faza = 'gra'; ostatniTik = Date.now();
   if (gra.wyslane > 0) dodajDoCzatu({ typ: 'sys', tekst: 'Gra wznowiona.' });
@@ -1125,6 +1152,11 @@ function renderPoczekalnia() {
     const zablokowana = gra.wyslane > 0;
     $('#p-kampanie').innerHTML = KAMPANIE.filter(k => !zablokowana || k.id === gra.kampania).map(k => `<label><input type="radio" name="kampania" value="${k.id}" ${k.id === gra.kampania ? 'checked' : ''}>
       <b>${esc(k.tytul)}</b><span>${esc(k.zajawka)}</span></label>`).join('') + (zablokowana ? `<p class="maly srodek">Wznawiasz zapisaną grę (${Math.round(gra.minelo / 60000)} min).</p>` : '');
+    const pw = $('#p-wlasna');
+    $('#p-wlasna-box').hidden = gra.kampania !== 'wlasna';
+    pw.readOnly = zablokowana;
+    if (document.activeElement !== pw) pw.value = gra.wlasna || '';
+    licznikWlasnej();
     const pk = $('#p-klucz'); if (!pk.value && klucz) pk.value = klucz;
     $('#p-temp').value = ust.temperatura; $('#p-rozum').value = ust.rozumowanie;
     $('#btn-zacznij').textContent = zablokowana ? 'Wznów grę' : 'Zacznij';
@@ -1160,11 +1192,38 @@ function renderBaner() {
   b.hidden = !t; b.textContent = t;
 }
 
-function md(t) {
-  return esc(t).split(/\n{2,}/).map(p => '<p>' + p
+// Formatowanie inline: pogrubienie, kursywa, cytaty w narracji. Niedomknięte ** (w trakcie strumienia) znikają.
+function mdInline(s) {
+  return esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g, '$1<em>$2</em>')
-    .replace(/\n/g, '<br>') + '</p>').join('');
+    .replace(/\*\*/g, '')
+    .replace(/„([^”\n]+)(”|$)/g, '<span class="cyt">„$1$2</span>')
+    .replace(/\n/g, '<br>');
+}
+// Kolor mówcy: ta sama postać niezależna zawsze ma ten sam odcień.
+const KOLORY_MOWCOW = ['#d9b26a', '#d39a6e', '#9dbba8', '#b4a2d0', '#d09a98', '#8fb3d0', '#c9c08a'];
+function kolorMowcy(imie) {
+  let h = 0; for (const c of imie.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return KOLORY_MOWCOW[h % KOLORY_MOWCOW.length];
+}
+// Wypowiedzi zapisane jako **Imię:** „treść” stają się osobnymi blokami dialogu.
+const RE_DIALOG = /\*\*([^*\n]{1,40}?)(?::\*\*|\*\*\s*:)[ \t]*(?:[„"“]([^”"\n]*)([”"]|$)|([^\n]*))/g;
+function md(t) {
+  const out = [];
+  for (const akapit of t.split(/\n{2,}/)) {
+    let od = 0, m;
+    const narracja = s => { s = s.trim(); if (s) out.push('<p>' + mdInline(s) + '</p>'); };
+    RE_DIALOG.lastIndex = 0;
+    while ((m = RE_DIALOG.exec(akapit))) {
+      narracja(akapit.slice(od, m.index));
+      const kto = m[1].trim(), tresc = (m[2] ?? m[4] ?? '').trim().replace(/^[„"“]|[”"]$/g, '');
+      out.push(`<div class="dlg" style="--kol:${kolorMowcy(kto)}"><span class="dlg-kto">${esc(kto)}</span><span class="dlg-tresc">${mdInline(tresc)}</span></div>`);
+      od = RE_DIALOG.lastIndex;
+    }
+    narracja(akapit.slice(od));
+  }
+  return out.join('');
 }
 
 function htmlWiadomosci(m) {
@@ -1282,7 +1341,18 @@ $('#p-klucz').addEventListener('input', () => { kluczOk = false; });
 $('#btn-zacznij').onclick = zacznij;
 $('#p-temp').onchange = e => { ust.temperatura = Math.max(0, Math.min(1.5, Number(e.target.value) || 0.8)); LS.set('gt-ustawienia', JSON.stringify(ust)); };
 $('#p-rozum').onchange = e => { ust.rozumowanie = e.target.value; LS.set('gt-ustawienia', JSON.stringify(ust)); };
-$('#p-kampanie').addEventListener('change', e => { if (ja.host && e.target.name === 'kampania' && gra.wyslane === 0) { gra.kampania = e.target.value; rozeslijStan(); } });
+$('#p-kampanie').addEventListener('change', e => {
+  if (ja.host && e.target.name === 'kampania' && gra.wyslane === 0) {
+    gra.kampania = e.target.value; rozeslijStan();
+    if (gra.kampania === 'wlasna' && !gra.wlasna) $('#p-wlasna').focus();
+  }
+});
+function licznikWlasnej() { $('#p-wlasna-licz').textContent = `${$('#p-wlasna').value.length} / ${WLASNA_MAX}`; }
+// tylko lokalnie u gospodarza — goście nie muszą tego widzieć
+$('#p-wlasna').addEventListener('input', e => {
+  if (!ja.host || gra.wyslane > 0) return;
+  gra.wlasna = e.target.value.slice(0, WLASNA_MAX); licznikWlasnej(); zapiszWkrotce();
+});
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-postac],[data-karta],[data-zamknij],[data-akcja]');
