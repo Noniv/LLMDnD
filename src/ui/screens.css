@@ -131,6 +131,7 @@ p { margin: 6px 0; }
 .beat { padding: 0 0 18px; margin: 0 0 18px; border-bottom: 1px solid rgba(226, 182, 110, 0.1); }
 .beat:last-child { border-bottom: 0; margin-bottom: 0; }
 .beat .narr { margin: 0; font-size: 19px; line-height: 1.55; color: var(--parchment); white-space: pre-line; }
+.beat .narr + .narr { margin-top: 12px; }
 .beat-inputs { list-style: none; margin: 0 0 8px; padding: 0; font-size: 15px; color: var(--mist); font-style: italic; }
 .beat-inputs b { font-style: normal; font-weight: 400; color: var(--gold-dim); font-family: var(--f-display); font-size: 13px; letter-spacing: 0.04em; margin-right: 4px; }
 .beat.live .narr { opacity: 0.92; }
@@ -170,6 +171,16 @@ p { margin: 6px 0; }
 .me-hp { font-size: 13px; color: var(--parchment); flex: none; }
 .adv-tag { font-size: 10px; letter-spacing: 0.12em; color: var(--arcane); border: 1px solid var(--arcane); padding: 1px 5px; border-radius: 4px; }
 .status-line { margin: 0; font-size: 15px; color: var(--mist); font-style: italic; }
+.status-line .link-btn { margin-left: 10px; font-style: normal; font-size: 13px; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
+.roll-bar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--gold); border-radius: 6px; background: rgba(226, 182, 110, 0.08); }
+.roll-bar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.roll-bar-text .lbl { font-size: 11px; letter-spacing: 0.12em; color: var(--gold); }
+.roll-bar-reason { font-size: 15px; color: var(--parchment); line-height: 1.3; }
+.roll-bar-btn { flex: none; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 14px 4px 8px; border-radius: 4px; background: var(--gold); color: var(--ink); font-family: var(--f-display); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; animation: rollPulse 1.6s ease-in-out infinite; }
+.roll-bar-btn svg { color: var(--ink) !important; }
+.roll-bar-btn:disabled { opacity: 0.5; animation: none; }
+@keyframes rollPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(226, 182, 110, 0.5); } 50% { box-shadow: 0 0 0 6px rgba(226, 182, 110, 0); } }
+@media (prefers-reduced-motion: reduce) { .roll-bar-btn { animation: none; } }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .chip { min-height: 36px; font-size: 16px; padding: 4px 12px; }
 .chip.stabilise { border-color: var(--verdigris); color: var(--verdigris); font-style: normal; }

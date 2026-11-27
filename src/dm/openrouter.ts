@@ -23,7 +23,7 @@ export type CallOpts = {
   temperature?: number;
   maxTokens?: number;
   reasoning?: 'off' | 'low';
-  onNarration?: (text: string) => void;
+  onStory?: (parts: StreamPart[]) => void;
   signal?: AbortSignal;
   timeoutMs?: number;
   schema?: boolean;
@@ -39,15 +39,21 @@ export type CallResult = {
   totalMs: number;
 };
 
-/** Pull the growing `narration` string out of a partial JSON buffer. */
-export function extractNarration(buf: string): string {
+export type StreamPart = { speaker: string; text: string };
+
+/** Pull the growing story parts (or a legacy `narration` string) out of a partial JSON buffer. */
+export function extractStory(buf: string): StreamPart[] {
   const i = buf.indexOf('{');
-  if (i < 0) return '';
+  if (i < 0) return [];
   try {
-    const v = parsePartial(buf.slice(i), STR | OBJ | ARR) as { narration?: unknown };
-    return typeof v?.narration === 'string' ? v.narration : '';
+    const v = parsePartial(buf.slice(i), STR | OBJ | ARR) as { story?: unknown; narration?: unknown };
+    if (Array.isArray(v?.story))
+      return v.story
+        .filter((p): p is { speaker?: unknown; text: string } => !!p && typeof p === 'object' && typeof (p as { text?: unknown }).text === 'string')
+        .map((p) => ({ speaker: typeof p.speaker === 'string' ? p.speaker : 'DM', text: p.text }));
+    return typeof v?.narration === 'string' ? [{ speaker: 'DM', text: v.narration }] : [];
   } catch {
-    return '';
+    return [];
   }
 }
 
@@ -138,14 +144,15 @@ export async function callDm(o: CallOpts): Promise<CallResult> {
           const delta = j.choices?.[0]?.delta?.content;
           if (delta) {
             raw += delta;
-            if (o.onNarration) {
-              const n = extractNarration(raw);
-              if (n && n !== lastNarr) {
+            if (o.onStory) {
+              const parts = extractStory(raw);
+              const key = parts.map((p) => p.speaker + p.text).join('|');
+              if (parts.length && key !== lastNarr) {
                 if (ttft === undefined) ttft = performance.now() - t0;
-                lastNarr = n;
-                o.onNarration(n);
+                lastNarr = key;
+                o.onStory(parts);
               }
-            } else if (ttft === undefined && raw.includes('"narration"')) ttft = performance.now() - t0;
+            } else if (ttft === undefined && /"(story|narration)"/.test(raw)) ttft = performance.now() - t0;
           }
           if (j.usage) usage = j.usage;
         } catch {

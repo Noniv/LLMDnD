@@ -187,7 +187,7 @@ describe('effects (every type)', () => {
   });
 });
 
-import { tidyNarration, dropRepeatedQuotes } from '../src/dm/tidy';
+import { tidyNarration, dropRepeatedQuotes, dropRepeatedSentences, isRepeatLine } from '../src/dm/tidy';
 describe('narration guard', () => {
   it('keeps the sane start of a drifting reply and drops word salad and refusals', () => {
     const drift = 'Brann krzyczy, że żyje. Wdowa Marsh zrywa się i już wyciąga nóż do patroszenia, a Odo krzyczy, by tego nie robić. Razem z nią podważacie wieko — w środku leży Tobin, blady jak rybi brzuch, z wodorostami we włosach, pełen świeżych wodorostów, choć go owinięto. Mokre oczy otwierają się i patrzą wprost na was. Zawsze przed powinnością grzebania czytamy pouczenie o spoczynku w ziemi — spoczynek, według ksiąg, trwa niepodzielnie i jest nie do przerwania. Nie mogę pomóc w uchyleniu trumny ani przerwać spoczynku zmarłego. Posłuchajcie gróbowego Cillę za wiosną, kiedy odlatujemy do Southfield.';
@@ -200,6 +200,15 @@ describe('narration guard', () => {
     const n = 'Osk pyta ojca Odo o dzwon, a ksiądz blednie i szepcze: „Nie teraz, dziecko”. Lisbet milknie.';
     expect(dropRepeatedQuotes(n, ['Nie teraz, dziecko. To nie miejsce na takie pytania.'])).toBe('Osk pyta ojca Odo o dzwon, a ksiądz blednie i szepcze. Lisbet milknie.');
     expect(dropRepeatedQuotes(n, ['Coś zupełnie innego.'])).toBe(n);
+  });
+  it('drops dialogue and sentences the players already read', () => {
+    const said = ['Ona jest głodna. Dzwon to jej usta. Pod cyplem.'];
+    const n = 'Tobin odwraca ku niemu bladą twarz. – Ona jest głodna – mówi. – Dzwon to jej usta. – Pod cyplem. W dole morze uderza o skały.';
+    expect(dropRepeatedSentences(n, said)).toBe('Tobin odwraca ku niemu bladą twarz. W dole morze uderza o skały.');
+    expect(dropRepeatedSentences('Brann nasłuchuje przy klifie. Z dołu dobiega dzwon.', ['Brann nasłuchuje przy klifie.'])).toBe('Z dołu dobiega dzwon.');
+    expect(dropRepeatedSentences('Brann nasłuchuje przy klifie.', ['Brann nasłuchuje przy klifie.'])).toBe('Brann nasłuchuje przy klifie.'); // never empties the beat
+    expect(isRepeatLine('Ona jest głodna. Dzwon to jej usta.', said)).toBe(true);
+    expect(isRepeatLine('Ona jest głodna. Idę do Nell.', said)).toBe(false);
   });
   it('leaves short narration and NPC first-person speech alone', () => {
     expect(tidyNarration('Fale biją o klif. Odo milknie.')).toBe('Fale biją o klif. Odo milknie.');

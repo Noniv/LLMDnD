@@ -468,8 +468,9 @@ export function applyEffects(state: GameState, campaign: Campaign, effects: Effe
             n.disposition = Math.max(-3, Math.min(3, n.disposition + Math.max(-2, Math.min(2, d))));
             toasts.push({ kind: 'npc', text: msg(d > 0 ? 'toast.npcWarm' : 'toast.npcCold', { name }) });
           } else {
+            const before = n.patience;
             n.patience = Math.max(0, Math.min(3, n.patience + Math.max(-2, Math.min(2, d))));
-            if (d < 0) toasts.push({ kind: 'npc', text: msg('toast.npcPatience', { name, n: n.patience }) });
+            if (d < 0 && n.patience < before) toasts.push({ kind: 'npc', text: msg('toast.npcPatience', { name, n: n.patience }) });
           }
           n.known = true;
           break;
@@ -513,9 +514,10 @@ export function applyEffects(state: GameState, campaign: Campaign, effects: Effe
           if (!cur || !to) { reject('unknown node'); break; }
           if (to.id === cur.id) break;
           // linked exits always work; any node of the current or next act is allowed as narrated travel; never skip an act
-          if (!cur.exits.includes(to.id) && to.act < s.clock.act) { reject('cannot go back an act'); break; }
+          // going back to an earlier place is fine (the act clock never goes back)
           if (to.act > s.clock.act + 1) { reject('cannot skip an act'); break; }
           s.scene.locationId = to.id;
+          s.scene.now = undefined;
           s.scene.present = [...to.npcs].filter((id) => s.npcs[id]?.alive !== false);
           if (!s.scene.visited.includes(to.id)) s.scene.visited.push(to.id);
           if (to.act > s.clock.act) {
@@ -553,7 +555,12 @@ export function applyEffects(state: GameState, campaign: Campaign, effects: Effe
             if (!text || s.quests.length >= 6) { reject('bad quest'); break; }
             q = { id, text, done: false };
             s.quests.push(q);
-          } else if (text) q.text = text;
+          } else if (text && text !== q.text) {
+            // the goal changes at most once per act; it is an aim, not a running commentary
+            if (q.setInAct === s.clock.act && e.value !== 1) { reject('quest already rewritten this act'); break; }
+            q.text = text;
+          }
+          q.setInAct = s.clock.act;
           if (e.value === 1) q.done = true;
           toasts.push({ kind: 'quest', text: q.text });
           break;

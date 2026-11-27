@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient } from '../../app/store';
 import { bestWeapon } from '../../game/rules';
-import type { Ability, Condition, Item } from '../../game/types';
+import type { Ability, Condition, Item, PendingRoll } from '../../game/types';
 import { Art } from '../../ui/Art';
-import { Icon, Medallion, Pips } from '../../ui/kit';
+import { D20, Icon, Medallion, Pips } from '../../ui/kit';
+import { runtime } from '../../app/runtime';
 import { useMe, hpColor } from '../Game';
 import { sfx } from '../../app/sfx';
 
@@ -78,6 +79,8 @@ export function Composer({ draft, onOpenHero, onFocusChange }: { draft: { text: 
   const suggestions = (state.suggestions[me.id] ?? []).slice(0, 2);
   const downedAllies = state.heroes.filter((h) => h.id !== me.id && h.playerId && !h.dead && h.conditions.includes('downed'));
   const pendingOther = state.pendingRolls.filter((r) => r.heroId !== me.id);
+  const myRoll = status === 'rolling' ? state.pendingRolls.find((r) => r.heroId === me.id) : undefined;
+  const isHost = !!useClient.getState().you?.isHost && !!runtime.engine;
 
   const submit = (kind: Mode | 'whisper') => {
     const v = text.trim();
@@ -85,6 +88,7 @@ export function Composer({ draft, onOpenHero, onFocusChange }: { draft: { text: 
     send({ t: 'intent', v: 1, kind, text: v });
     sfx.tap();
     setText('');
+    inputRef.current?.blur(); // close the keyboard so the answer can be read
   };
   const act = (p: NonNullable<Picker>, targetId?: string) => {
     if (p.kind === 'attack') send({ t: 'intent', v: 1, kind: 'attack', text: text.trim(), targetId, itemId: p.item?.id });
@@ -136,9 +140,14 @@ export function Composer({ draft, onOpenHero, onFocusChange }: { draft: { text: 
         <p className="status-line">{me.spiritWhisperUsedAct === state.clock.act ? t('composer.spiritUsed') : t('composer.spirit')}</p>
       ) : downed ? (
         <p className="status-line ember">{t('composer.downed', { n: me.deathMarks })}</p>
-      ) : statusLine ? (
-        <p className="status-line">{statusLine}</p>
+      ) : myRoll ? null : statusLine ? (
+        <p className="status-line">
+          {statusLine}
+          {isHost && status === 'rolling' && pendingOther.length > 0 && <button className="link-btn" onClick={() => runtime.engine?.rollForAll()}>{t('roll.forThem')}</button>}
+        </p>
       ) : null}
+
+      {myRoll && <RollBar req={myRoll} />}
 
       {picker && (
         <div className="picker fade-in">
@@ -191,10 +200,10 @@ export function Composer({ draft, onOpenHero, onFocusChange }: { draft: { text: 
         </div>
       )}
 
-      {me.dead ? (
+      {myRoll ? null : me.dead ? (
         <div className="input-row">
           <textarea ref={inputRef} className="field" rows={1} value={text} onFocus={() => onFocusChange?.(true)} onBlur={() => onFocusChange?.(false)} onChange={(e) => setText(e.target.value)} placeholder={t('composer.whisperPh')} disabled={me.spiritWhisperUsedAct === state.clock.act} />
-          <button className="send" disabled={!text.trim()} onClick={() => submit('whisper')} aria-label={t('composer.send')}><Icon name="send" /></button>
+          <button className="send" onPointerDown={(e) => e.preventDefault()} disabled={!text.trim()} onClick={() => submit('whisper')} aria-label={t('composer.send')}><Icon name="send" /></button>
         </div>
       ) : (
         <>
@@ -217,12 +226,53 @@ export function Composer({ draft, onOpenHero, onFocusChange }: { draft: { text: 
               placeholder={t(`composer.ph_${mode}`, { name: me.name })}
               aria-label={t(`composer.ph_${mode}`, { name: me.name })}
             />
-            <button className="send" onClick={() => submit(downed && mode === 'do' ? 'say' : mode)} disabled={!text.trim()} aria-label={t('composer.send')}>
+            <button className="send" onPointerDown={(e) => e.preventDefault()} onClick={() => submit(downed && mode === 'do' ? 'say' : mode)} disabled={!text.trim()} aria-label={t('composer.send')}>
               <Icon name="send" />
             </button>
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** The DM asked this hero for a roll: the setup stays readable above; the player rolls when ready. */
+function RollBar({ req }: { req: PendingRoll }) {
+  const { t } = useTranslation();
+  const send = useClient((s) => s.send);
+  const tapRoll = useClient((s) => s.tapRoll);
+  const tapped = useClient((s) => s.rollTapped);
+  const roll = async () => {
+    if (tapped === req.id) return;
+    const DM = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> };
+    if (DM.requestPermission && !sessionStorage.getItem('gt.motion')) { try { await DM.requestPermission(); sessionStorage.setItem('gt.motion', '1'); } catch { /* ignore */ } }
+    tapRoll(req.id);
+    sfx.diceRoll();
+    navigator.vibrate?.(20);
+    send({ t: 'roll', v: 1, rollId: req.id });
+  };
+  // shake to roll, once the player has seen the bar
+  useEffect(() => {
+    let last = 0;
+    const onMotion = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity;
+      if (!a) return;
+      const m = Math.abs(a.x ?? 0) + Math.abs(a.y ?? 0) + Math.abs(a.z ?? 0);
+      if (m > 38 && Date.now() - last > 1500) { last = Date.now(); void roll(); }
+    };
+    addEventListener('devicemotion', onMotion);
+    return () => removeEventListener('devicemotion', onMotion);
+  }, [req.id]); // eslint-disable-line
+  return (
+    <div className="roll-bar fade-in" role="group" aria-label={t('roll.title')}>
+      <div className="roll-bar-text">
+        <span className="caps lbl">{t(`skill.${req.skill}`)} · {t('roll.dc')} {req.dc}{req.adv !== 'none' && <span className={req.adv === 'adv' ? 'verdigris' : 'ember'}> · {t(`roll.${req.adv}`)}</span>}</span>
+        {req.reason && <span className="roll-bar-reason">{req.reason}</span>}
+      </div>
+      <button className="roll-bar-btn" onClick={() => void roll()} disabled={tapped === req.id}>
+        <D20 size={34} face={20} tone="gold" />
+        <span>{t('roll.roll')}</span>
+      </button>
     </div>
   );
 }

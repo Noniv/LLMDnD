@@ -21,8 +21,10 @@ The owner (Maks) talks in Polish and mostly plays in Polish. Reply in the langua
 | `pnpm check` | Typecheck + unit tests + i18n check + art check — run before every commit |
 | `pnpm build` | Typecheck, then build into **`docs/`** (committed; GitHub Pages serves `main:/docs`) |
 | `pnpm dm:eval [--runs 3] [--only 1,4] [--temp 0.7] [--model x --provider y]` | 14 DM scenarios against the real model; `EVAL_LANG=pl` for Polish; appends to `notes/prompt-log.md`, raw replies in `eval-out/` |
+| `npx tsx scripts/replay.ts <campaign> <en\|pl> <heroId> <movesFile>` | Plays a fixed list of one hero's moves (`say: …`, `ask: …`, plain = do) against the real model and prints what the table reads, in order, plus `scene.now`. Best tool for checking a reported conversation (answers differ run to run: judge patterns, not exact text) |
 | `GT_RAW=1 npx tsx scripts/bot-table.ts <campaign> <en\|pl> <beats>` | Bots play a campaign headless against the real model; `GT_MODEL`, `GT_PROVIDER`, `GT_TEMP`; `GT_RAW=1` prints raw model narration (read it when judging prompt quality) |
 | `node scripts/shots.mjs <en\|pl> <campaignIdx>` | Host flow screenshots at 390×844 (`GT_W=360` for narrow) into `test-results/shots/` |
+| `node scripts/roll-shot.mjs [pl\|en]` | Roll flow screenshots with a scripted DM (no API spend): setup → Roll button → die → story |
 | `node scripts/multi.mjs <players> <campaignIdx> <lang>` | Host + N player browser contexts over real WebRTC |
 | `node scripts/resume.mjs` | Player reload, host reload, save → continue under a new code |
 | `node scripts/art-check.mjs all` | Validates the 153 SVGs against `notes/art-brief.md` |
@@ -51,8 +53,12 @@ Commit and push to `main` after changes (the owner asks for it each time). Befor
 - **Default: `deepseek/deepseek-v4.1-flash-1017` via `wafer/us`, temperature 0.7.** Best Polish of those tested; ~$0.0003/turn.
 - `xiaomi/mimo-v2.6-flash` via `makora/fp8`: works and makes sense, faster, ~2× cost, small Polish inflection slips.
 - `z-ai/glm-5.3-flash` via `wafer/us`: **unusable in Polish** (word salad, invented words, leaked tokens). Also requires reasoning; the client auto-retries with low reasoning when an endpoint rejects "reasoning off".
+- The DM writes a beat as ordered `story` parts (`speaker: "DM"` = narration, or an NPC id = that NPC's words). `parseDmTurn` turns them into `narration` paragraphs + `npc_lines` with `at` (paragraph index); the feed shows `parts` in reading order. Speech never goes inside narration; the engine can only cut obvious repeats (quotes/dash lines), not reported speech.
+- Rolls: the first call only sets up the attempt (engine keeps 2 sentences); the player taps **Rzuć** in the composer (host can "Rzuć za nich"; auto-roll after 120 s); the second call gets the setup as `[ALREADY SHOWN]` and narrates only the result. The big die shows only for a roll the player tapped.
+- `scene.now` (one-line current situation) and `scene.at` (place id) come back every beat: NOW overrides the node's opening text in the prompt (stops "back at the coffin" drift); `at` moves the scene if the DM forgot `moveScene`. Entering the next act is blocked until an act exit flag is set or the act's time is nearly up (`nextActOpen`).
+- Prompt is ~6–9k tokens (12 recent beats, 8 remembered lines per NPC); the owner is fine with up to ~20k if it helps quality.
 - A failed DM call shows a plain error line and keeps the players' moves; it never invents filler story.
-- Prompt history and what each version fixed: `notes/prompt-log.md` and git log (v9 = fixes from reading ~90 Polish turns: no roll-call narration, party stays in one place, no secret names in suggestions, canon facts exact, mute NPCs, items follow story, private notes only for ASK/hero-only info).
+- Prompt history and what each version fixed: `notes/prompt-log.md` and git log (v9 = fixes from reading ~90 Polish turns: no roll-call narration, party stays in one place, no secret names in suggestions, canon facts exact, mute NPCs, items follow story, private notes only for ASK/hero-only info; v10 = story parts, roll button flow, NOW/at, act gate, repeat guards).
 - When changing the prompt: bump `PROMPT_VERSION`, run `EVAL_LANG=pl pnpm dm:eval` and a `bot-table` run with `GT_RAW=1`, and actually read the replies. Watch the test key's budget (`curl https://openrouter.ai/api/v1/key`).
 
 ## Gotchas

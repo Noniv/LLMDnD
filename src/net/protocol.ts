@@ -1,5 +1,5 @@
 import type { Patch } from 'immer';
-import type { FeedEntry, GameState, IntentKind, PendingRoll, RollResult } from '../game/types';
+import type { FeedEntry, GameState, IntentKind, PendingRoll, RollResult, StoryPart } from '../game/types';
 
 export const PROTOCOL_V = 1;
 export const APP_VERSION = '0.1.0';
@@ -19,7 +19,7 @@ export type PrivateData = { secret?: string; notes: FeedEntry[] };
 export type HostMsg =
   | { t: 'snapshot'; v: 1; seq: number; state: GameState; you: { playerId: string; heroId?: string; isHost: boolean }; priv: PrivateData }
   | { t: 'patch'; v: 1; seq: number; patches: Patch[] }
-  | { t: 'dmStream'; v: 1; beat: number; text: string; done?: boolean }
+  | { t: 'dmStream'; v: 1; beat: number; text: string; done?: boolean; parts?: StoryPart[] }
   | { t: 'private'; v: 1; entry: FeedEntry; secret?: string }
   | { t: 'rollReq'; v: 1; roll: PendingRoll }
   | { t: 'rollRes'; v: 1; roll: RollResult }

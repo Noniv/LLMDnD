@@ -3,14 +3,14 @@
 import { enablePatches, produceWithPatches, type Draft } from 'immer';
 import type { Campaign } from '../content/types';
 import { buildSystemPrompt, buildUserMessage, describeIntent } from '../dm/prompt';
-import type { CallResult } from '../dm/openrouter';
-import type { DmTurn, Effect } from '../dm/schema';
-import { pacing } from '../game/pacing';
+import type { CallResult, StreamPart } from '../dm/openrouter';
+import { isDmSpeaker, type DmTurn, type Effect } from '../dm/schema';
+import { nextActOpen, pacing } from '../game/pacing';
 import { localizeCampaign } from '../content/localize';
 import { makeScrubber } from '../dm/scrub';
-import { tidyNarration, dropRepeatedQuotes } from '../dm/tidy';
+import { tidyNarration, dropRepeatedQuotes, dropRepeatedSentences, isRepeatLine, sentences } from '../dm/tidy';
 import { L, applyEffects, bestWeapon, cryptoRng, damageEnemy, healHero, moraleBreaks, newGame, resolveAttack, resolveCheck, rollDice, shortRest, deathSave, CONFIG, type Rng, type Toast } from '../game/rules';
-import type { FeedEntry, GameState, Hero, Intent, PendingRoll, RollResult, Settings, Skill } from '../game/types';
+import type { FeedEntry, GameState, Hero, Intent, PendingRoll, RollResult, Settings, Skill, StoryPart } from '../game/types';
 import { APP_VERSION, type ClientMsg, type HostMsg, type HostTransport, type PrivateData } from '../net/protocol';
 
 enablePatches();
@@ -36,15 +36,15 @@ export const TIMING = {
   COMBAT_WINDOW_MS: 45_000,
   /** Short debounce once everyone has acted, so a quick second message can still join. */
   ALL_IN_DEBOUNCE_MS: 700,
-  /** Players have this long to tap their die before the host rolls for them. */
-  ROLL_TIMEOUT_MS: 40_000,
+  /** Players read the setup first, then tap their die; after this long the host rolls for them. */
+  ROLL_TIMEOUT_MS: 120_000,
   /** Narration stream broadcast throttle. */
   STREAM_THROTTLE_MS: 90,
   /** Clock broadcast cadence (clients interpolate between). */
   CLOCK_BROADCAST_MS: 15_000,
 };
 
-export type DmFn = (o: { system: string; user: string; onNarration?: (t: string) => void }) => Promise<CallResult & { cost: number; attempts: number }>;
+export type DmFn = (o: { system: string; user: string; onStory?: (parts: StreamPart[]) => void }) => Promise<CallResult & { cost: number; attempts: number }>;
 export type TextFn = (o: { system: string; user: string; json?: boolean; maxTokens?: number }) => Promise<{ text: string; cost: number }>;
 export type Msg = (key: string, p?: Record<string, string | number>) => string;
 
@@ -531,16 +531,25 @@ export class HostEngine {
       const extra = this.pacingDirective();
       let lastSent = 0;
       const scrub = makeScrubber(c, this.state);
-      const stream = (text: string, done = false) => {
+      // same guards as the finished turn, so the live text never shows what the final beat drops
+      const live = (parts: StreamPart[]): StoryPart[] =>
+        parts.flatMap((p): StoryPart[] => {
+          if (isDmSpeaker(p.speaker)) {
+            const text = tidyNarration(scrub(p.text));
+            return text ? [{ kind: 'n', text }] : [];
+          }
+          const npc = c.npcs.find((n) => n.id === p.speaker.trim());
+          return npc && !npc.mute && this.state.npcs[npc.id] ? [{ kind: 'npc', npcId: npc.id, line: scrub(p.text), mood: 'calm' }] : [];
+        });
+      const stream = (parts: StoryPart[], done = false) => {
         const now = Date.now();
         if (!done && now - lastSent < this.timing.STREAM_THROTTLE_MS) return;
         lastSent = now;
-        // same guard as the final turn, so the live text never shows what the finished turn drops
-        const shown = text.split(/\n{2,}/).map((p) => tidyNarration(scrub(p))).join('\n\n');
-        this.broadcast({ t: 'dmStream', v: 1, beat: beatN, text: shown, done });
+        const text = parts.flatMap((p) => (p.kind === 'n' ? [p.text] : [])).join('\n\n');
+        this.broadcast({ t: 'dmStream', v: 1, beat: beatN, text, parts, done });
       };
       const slowTimer = setTimeout(() => this.mutate((d) => { d.dmStatus = 'slow'; }), 6000);
-      const r1 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, xcard, extra }), onNarration: (t) => stream(t) });
+      const r1 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, xcard, extra }), onStory: (p) => stream(live(p)) });
       clearTimeout(slowTimer);
       this.mutate((d) => { d.cost += r1.cost; d.dmStatus = r1.ok ? 'ok' : 'error'; });
       if (!r1.ok || !r1.turn) {
@@ -548,7 +557,13 @@ export class HostEngine {
         return;
       }
       const turn1: DmTurn = r1.turn;
-      stream(turn1.narration, true);
+      // a roll setup is only the start of the attempt: the players read two sentences, then roll
+      if (turn1.rolls.length) {
+        turn1.narration = sentences(turn1.narration.replace(/\s+/g, ' ')).slice(0, 2).join(' ') || turn1.narration;
+        turn1.npc_lines = turn1.npc_lines.filter((l) => l.at >= 0 && l.at <= 1);
+      }
+      const setupParts = live(toStream(weaveTurn(turn1)));
+      stream(setupParts, true);
 
       let rollResults: RollResult[] = [];
       let turn2: DmTurn | undefined;
@@ -557,11 +572,11 @@ export class HostEngine {
         this.applyTurnEffects(turn1.effects.filter((e) => ['npcPatience', 'npcDisposition', 'revealClue', 'setFlag', 'spawnEnemy', 'startCombat', 'questUpdate'].includes(e.type)), beatN);
         rollResults = await this.collectRolls(turn1, beatN);
         this.mutate((d) => { d.beat.status = 'resolving'; });
-        const r2 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, rollResults, xcard }), onNarration: (t) => stream(`${turn1.narration}\n\n${t}`) });
+        const r2 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, rollResults, xcard, setup: tidyNarration(scrub(turn1.narration)) }), onStory: (p) => stream([...setupParts, { kind: 'rolls' }, ...live(p)]) });
         this.mutate((d) => { d.cost += r2.cost; });
         turn2 = r2.turn ?? fallbackTurn(this.o.msg('dm.fallbackOutcome'));
         turn2.rolls = [];
-        stream(`${turn1.narration}\n\n${turn2.narration}`, true);
+        stream([...setupParts, { kind: 'rolls' }, ...live(toStream(weaveTurn(turn2)))], true);
       }
       const final = turn2 ?? turn1;
       const finalEffects = turn2 ? turn2.effects : turn1.effects;
@@ -571,6 +586,21 @@ export class HostEngine {
         const fallen = new Set(finalEffects.filter((e) => e.type === 'defeatEnemy').map((e) => e.target));
         for (const en of this.state.enemies.filter((x) => x.status === 'active' && !attacked.has(x.id) && !fallen.has(x.id)))
           finalEffects.push({ type: 'enemyAttack', target: en.id, value: null, text: null, item: null });
+      }
+      // the DM says where the heroes ended up; if it forgot the moveScene, the engine moves them
+      const at = final.scene.at?.trim();
+      if (at && at !== this.state.scene.locationId && this.campaign.nodes.some((n) => n.id === at) && !finalEffects.some((e) => e.type === 'moveScene'))
+        finalEffects.push({ type: 'moveScene', target: at, value: null, text: null, item: null });
+      // the next act opens when its goal is earned or its time is up; until then the DM cannot move the party into it
+      if (!nextActOpen(this.campaign, this.state, finalEffects.filter((e) => e.type === 'setFlag').map((e) => e.text ?? e.target ?? ''))) {
+        for (let i = finalEffects.length - 1; i >= 0; i--) {
+          const e = finalEffects[i];
+          const to = e.type === 'moveScene' ? this.campaign.nodes.find((n) => n.id === e.target) : undefined;
+          if (to && to.act > this.state.clock.act) {
+            this.rejectedLog.push({ beat: beatN, effect: e, reason: 'next act not open yet' });
+            finalEffects.splice(i, 1);
+          }
+        }
       }
       const applied = this.applyTurnEffects(finalEffects, beatN);
       this.finishBeat(beatN, inputs, turn1, turn2, rollResults, applied.toasts, applied.rolls, final);
@@ -674,6 +704,11 @@ export class HostEngine {
     return results;
   }
 
+  /** Host: roll now for everyone who has not tapped yet. */
+  rollForAll() {
+    for (const w of [...this.rollWaiters.values()]) w();
+  }
+
   playerRolls(heroId: string | undefined, rollId: string) {
     const req = this.state.pendingRolls.find((r) => r.id === rollId);
     if (!req || req.heroId !== heroId) return;
@@ -686,27 +721,50 @@ export class HostEngine {
     const scrub = makeScrubber(this.campaign, this.state);
     const present = new Set(this.state.scene.present);
     // match a name by its stem so Polish case endings still count (Solanka → Solankę, Hesk → Heskowi)
-    const stem = (name: string) => {
-      const w = name.toLowerCase().split(' ').slice(-1)[0];
-      return w.length > 5 ? w.slice(0, w.length - 2) : w;
+    // titles and nicknames ("Ojciec", "Topielec", "Captain") are common words: only the personal name counts
+    const stems = (name: string) =>
+      name.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !TITLE_WORDS.has(w)).map((w) => (w.length > 5 ? w.slice(0, w.length - 2) : w));
+    const mentions = (text: string, id: string) => {
+      const n = this.campaign.npcs.find((x) => x.id === id);
+      const lower = text.toLowerCase();
+      return !!n && stems(n.name).some((st) => lower.includes(st));
     };
-    const npcName = (id: string) => this.campaign.npcs.find((n) => n.id === id)?.name ?? '\u0000';
-    const unknownStems = this.campaign.npcs.filter((n) => !this.state.npcs[n.id]?.known && !present.has(n.id)).map((n) => stem(n.name));
-    for (const t of [t1, t2, final]) {
+    const unknownNpcs = this.campaign.npcs.filter((n) => !this.state.npcs[n.id]?.known && !present.has(n.id)).map((n) => n.id);
+    const node = this.campaign.nodes.find((n) => n.id === this.state.scene.locationId);
+    const readAlready = [
+      ...this.state.chronicle.recent.slice(-8).flatMap((b) => [b.narration, b.speech ?? '']),
+      ...(node ? [L(node.readAloud, this.state.settings.narrationLang)] : []),
+      ...Object.values(this.state.npcs).flatMap((n) => n.said ?? []),
+    ];
+    const woven = new Map<DmTurn, StoryPart[]>();
+    for (const t of [t1, t2]) {
       if (!t) continue;
       // mute NPCs never speak; an NPC who is not here may speak only if this turn's narration brings them in
       t.npc_lines = t.npc_lines
-        .filter((l) => !this.campaign.npcs.find((n) => n.id === l.npcId)?.mute)
-        .filter((l) => present.has(l.npcId) || t.narration.toLowerCase().includes(stem(npcName(l.npcId))));
+        .filter((l) => this.state.npcs[l.npcId] && !this.campaign.npcs.find((n) => n.id === l.npcId)?.mute)
+        .filter((l) => present.has(l.npcId) || mentions(t.narration, l.npcId))
+        .filter((l) => !isRepeatLine(l.line, this.state.npcs[l.npcId]?.said ?? []));
       // suggestions must not name people the heroes have not met yet
-      for (const sg of t.suggestions) sg.options = sg.options.filter((o) => !unknownStems.some((st) => o.toLowerCase().includes(st)));
+      for (const sg of t.suggestions) sg.options = sg.options.filter((o) => !unknownNpcs.some((id) => mentions(o, id)));
       for (const l of t.npc_lines) l.line = tidyNarration(scrub(l.line), 40, true);
-      t.narration = dropRepeatedQuotes(tidyNarration(scrub(t.narration)), t.npc_lines.map((l) => l.line));
+      const lineTexts = t.npc_lines.map((l) => l.line);
+      // never retell what the players already read: earlier beats, the scene text, the setup before this roll, things NPCs said
+      const refs = [...readAlready, ...lineTexts, ...(t === t2 ? [t1.narration] : [])];
+      const raw = t.narration.split(/\n{2,}/);
+      let paras = raw.map((p) => dropRepeatedSentences(dropRepeatedQuotes(tidyNarration(scrub(p)), lineTexts), refs, true));
+      if (!paras.some(Boolean) && !t.npc_lines.length) paras = raw.map((p) => tidyNarration(scrub(p)));
+      woven.set(t, weave(paras, t.npc_lines));
+      t.narration = paras.filter(Boolean).join('\n\n');
       for (const sg of t.suggestions) sg.options = sg.options.map(scrub).filter(Boolean);
       for (const p of t.private_notes) p.text = scrub(p.text);
       for (const m of t.memory) m.fact = scrub(m.fact);
     }
-    const narration = t2 ? `${t1.narration}\n\n${t2.narration}` : t1.narration;
+    const narration = [t1.narration, t2?.narration ?? ''].filter(Boolean).join('\n\n');
+    // at most 4 NPC lines a beat, in reading order
+    let lineBudget = 4;
+    const cap = (ps: StoryPart[]) => ps.filter((p) => p.kind !== 'npc' || lineBudget-- > 0);
+    const parts: StoryPart[] = [...cap(woven.get(t1) ?? []), ...(t2 ? [{ kind: 'rolls' } as StoryPart, ...cap(woven.get(t2) ?? [])] : [])];
+    const shownLines = parts.flatMap((p) => (p.kind === 'npc' ? [{ npcId: p.npcId, line: p.line, mood: p.mood }] : []));
     const visibleRolls = [...inputs.filter((i) => i.roll).map((i) => i.roll!), ...rollResults.filter((r) => !r.hidden), ...engineRolls];
     const deathRolls: RollResult[] = [];
     const extraToasts: Toast[] = [];
@@ -733,18 +791,19 @@ export class HostEngine {
         seq: d.seq,
         inputs: inputs.filter((i) => i.kind !== 'ask').map((i) => ({ heroId: i.heroId, kind: i.kind, text: i.note && i.kind !== 'say' ? `${i.text} · ${i.note}` : i.text })),
         narration,
-        npcLines: [...t1.npc_lines, ...(t2?.npc_lines ?? [])].filter((l) => d.npcs[l.npcId]).slice(0, 2),
+        npcLines: shownLines,
+        parts,
         rolls: [...visibleRolls, ...deathRolls],
         toasts: [...toasts, ...extraToasts],
         ts: Date.now(),
       });
       if (d.feed.length > 120) d.feed.splice(0, d.feed.length - 120);
-      for (const l of [...t1.npc_lines, ...(t2?.npc_lines ?? [])]) {
+      for (const l of shownLines) {
         const n = d.npcs[l.npcId];
         if (n) {
           n.known = true;
           n.lastMood = l.mood;
-          n.said = [...(n.said ?? []), l.line].slice(-4);
+          n.said = [...(n.said ?? []), l.line].slice(-8);
         }
       }
       d.suggestions = Object.fromEntries((final.suggestions.length ? final.suggestions : t1.suggestions).map((x) => [x.heroId, x.options.slice(0, 3)]));
@@ -757,11 +816,13 @@ export class HostEngine {
         d.chronicle.memory.sort((a, b) => b.importance - a.importance || b.beat - a.beat);
         d.chronicle.memory.length = 80;
       }
-      const speech = [...t1.npc_lines, ...(t2?.npc_lines ?? [])].map((l) => `${this.campaign.npcs.find((n) => n.id === l.npcId)?.name ?? l.npcId}: “${l.line}”`).join(' · ');
+      const speech = shownLines.map((l) => `${this.campaign.npcs.find((n) => n.id === l.npcId)?.name ?? l.npcId}: “${l.line}”`).join(' · ');
       d.chronicle.recent.push({ inputs: inputs.map((i) => describeIntent(i, d as GameState)).join(' · ') || '(scene)', narration, speech: speech || undefined });
-      if (d.chronicle.recent.length > 10) d.chronicle.recent.splice(0, d.chronicle.recent.length - 10);
+      if (d.chronicle.recent.length > 16) d.chronicle.recent.splice(0, d.chronicle.recent.length - 16);
       if (!d.combat.active || final.scene.mood !== 'calm') d.scene.mood = d.combat.active ? 'combat' : final.scene.mood;
       d.scene.threat = final.scene.threat;
+      const now = scrub(final.scene.now ?? '').trim();
+      if (now) d.scene.now = now.slice(0, 300);
       d.beat.status = 'collecting';
       d.beat.intents = [];
       d.beat.firstIntentAt = undefined;
@@ -1006,7 +1067,7 @@ export class HostEngine {
 }
 
 export function fallbackTurn(narration: string): DmTurn {
-  return { narration, npc_lines: [], rolls: [], effects: [], private_notes: [], suggestions: [], memory: [], pacing: { beatDone: true, nextHook: null }, scene: { mood: 'tense', threat: 1 } };
+  return { narration, npc_lines: [], rolls: [], effects: [], private_notes: [], suggestions: [], memory: [], pacing: { beatDone: true, nextHook: null }, scene: { mood: 'tense', threat: 1, at: '', now: '' } };
 }
 
 /** In-memory loopback so the host's own player UI uses the same protocol, no network hop. */
@@ -1022,3 +1083,20 @@ export class LoopbackTransport implements HostTransport {
     return (m: ClientMsg) => queueMicrotask(() => this.onMsg?.(peer, structuredClone(m)));
   }
 }
+
+/** Narration paragraphs with NPC lines placed between them (at = paragraphs before the line; -1 = after all). */
+export function weave(paras: string[], lines: DmTurn['npc_lines']): StoryPart[] {
+  const out: StoryPart[] = [];
+  const put = (i: number) => {
+    for (const l of lines) if ((l.at < 0 ? paras.length : Math.min(l.at, paras.length)) === i) out.push({ kind: 'npc', npcId: l.npcId, line: l.line, mood: l.mood });
+  };
+  put(0);
+  paras.forEach((p, i) => {
+    if (p) out.push({ kind: 'n', text: p });
+    put(i + 1);
+  });
+  return out;
+}
+const weaveTurn = (t: DmTurn) => weave(t.narration.split(/\n{2,}/), t.npc_lines);
+const toStream = (ps: StoryPart[]): StreamPart[] => ps.flatMap((p) => (p.kind === 'n' ? [{ speaker: 'DM', text: p.text }] : p.kind === 'npc' ? [{ speaker: p.npcId, text: p.line }] : []));
+const TITLE_WORDS = new Set(['ojciec', 'wdowa', 'sołtys', 'mewa', 'matka', 'siostra', 'kapitan', 'urzędnik', 'mistrz', 'gildii', 'brat', 'babka', 'król', 'pusty', 'topielec', 'wisielec', 'father', 'widow', 'reeve', 'captain', 'the', 'drowned', 'mother', 'sister', 'brother', 'clerk', 'guildmaster', 'master', 'gammer', 'king', 'hollow', 'hanged', 'sir']);

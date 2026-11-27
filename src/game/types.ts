@@ -134,12 +134,16 @@ export type NpcState = {
 
 export type Mood = 'calm' | 'tense' | 'dread' | 'combat' | 'wonder' | 'comic';
 
+export type StoryPart = { kind: 'n'; text: string } | { kind: 'npc'; npcId: string; line: string; mood: string } | { kind: 'rolls' };
+
 export type SceneState = {
   locationId: string;
   mood: Mood;
   threat: 0 | 1 | 2 | 3;
   present: string[]; // npc ids present
   visited: string[];
+  /** The DM's one-line summary of the situation right now (where everyone is, what changed since the scene opened). */
+  now?: string;
 };
 
 export type RollResult = {
@@ -182,6 +186,8 @@ export type FeedEntry =
       inputs: { heroId: string; kind: IntentKind; text: string }[];
       narration: string;
       npcLines: { npcId: string; line: string; mood: string }[];
+      /** The beat in reading order (narration, NPC lines, where the rolls land). Older saves have only narration + npcLines. */
+      parts?: StoryPart[];
       rolls: RollResult[];
       toasts: { kind: 'dmg' | 'heal' | 'item' | 'gold' | 'cond' | 'clue' | 'quest' | 'move' | 'npc' | 'combat' | 'flag'; text: string; heroId?: string }[];
       ts: number;
@@ -249,7 +255,7 @@ export type GameState = {
   scene: SceneState;
   flags: Record<string, boolean>;
   clues: string[]; // found clue ids
-  quests: { id: string; text: string; done: boolean }[];
+  quests: { id: string; text: string; done: boolean; /** act in which the DM last rewrote the goal */ setInAct?: number }[];
   clock: { playMs: number; act: number; actStartMs: number; actBudgetExtraMin: number };
   combat: CombatState;
   beat: { n: number; status: BeatStatus; intents: Intent[]; firstIntentAt?: number; waitingFor: string[] };

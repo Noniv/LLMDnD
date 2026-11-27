@@ -55,13 +55,14 @@ await page.fill('.composer textarea', action);
 await page.click('.composer .send');
 await page.waitForTimeout(1500);
 await shot('08-thinking');
-await page.waitForFunction(() => document.querySelectorAll('.beat').length >= 2 && !document.querySelector('.beat.live'), null, { timeout: 90000 });
-// a roll may be pending
-if (await page.locator('.roll-modal .btn.primary').count()) {
+// the beat finishes, or the DM asks for a roll: the setup stays readable and the player taps Roll
+await page.waitForFunction(() => document.querySelector('.roll-bar') || (document.querySelectorAll('.beat').length >= 2 && !document.querySelector('.beat.live')), null, { timeout: 90000 });
+if (await page.locator('.roll-bar').count()) {
   await shot('09-roll-request');
-  await page.locator('.roll-modal .btn.primary').click();
+  await page.locator('.roll-bar-btn').click();
   await page.waitForTimeout(1600);
   await shot('09b-roll-result');
+  await page.waitForFunction(() => !document.querySelector('.beat.live'), null, { timeout: 90000 });
 }
 await page.waitForTimeout(4000);
 await shot('10-after-beat');

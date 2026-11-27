@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drownedBell } from '../src/content/campaigns/drowned-bell';
-import { HostEngine, LoopbackTransport, fallbackTurn, type DmFn, type SaveFile } from '../src/host/engine';
+import { HostEngine, LoopbackTransport, fallbackTurn, weave, type DmFn, type SaveFile } from '../src/host/engine';
+import { parseDmTurn } from '../src/dm/schema';
 import { buildUserMessage, estimateTokens, buildSystemPrompt } from '../src/dm/prompt';
 import { seededRng } from '../src/game/rules';
 import type { DmTurn, Effect } from '../src/dm/schema';
@@ -220,5 +221,22 @@ describe('host engine (headless)', () => {
     expect(strip(e2.state)).toEqual(strip(save.state));
     expect(e2.state.combat.round).toBe(2);
     e2.dispose();
+  });
+});
+
+describe('story parts', () => {
+  it('keeps the reading order of narration and NPC lines', () => {
+    const raw = { story: [{ speaker: 'DM', text: 'Brann wali w wieko.', mood: 'calm' }, { speaker: 'odo', text: 'Nie otwierajcie!', mood: 'afraid' }, { speaker: 'DM', text: 'Wdowa chwyta łopatę.', mood: 'calm' }, { speaker: 'widow', text: 'Otwieraj, chłopie.', mood: 'annoyed' }], rolls: [], effects: [], private_notes: [], suggestions: [], memory: [], pacing: { beatDone: true, nextHook: null }, scene: { mood: 'tense', threat: 1, at: '', now: '' } };
+    const p = parseDmTurn(raw);
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.turn.narration).toBe('Brann wali w wieko.\n\nWdowa chwyta łopatę.');
+    const parts = weave(p.turn.narration.split(/\n{2,}/), p.turn.npc_lines);
+    expect(parts.map((x) => (x.kind === 'n' ? 'n' : x.kind === 'npc' ? x.npcId : 'r'))).toEqual(['n', 'odo', 'n', 'widow']);
+  });
+  it('puts old-style lines after the narration', () => {
+    const t = fallbackTurn('Fale biją o klif.');
+    t.npc_lines = [{ npcId: 'odo', line: 'Dziecko.', mood: 'calm', at: -1 }];
+    expect(weave(['Fale biją o klif.'], t.npc_lines).map((x) => x.kind)).toEqual(['n', 'npc']);
   });
 });

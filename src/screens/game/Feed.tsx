@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient } from '../../app/store';
-import type { FeedEntry, RollResult } from '../../game/types';
+import type { FeedEntry, RollResult, StoryPart } from '../../game/types';
 import { Art } from '../../ui/Art';
 import { useCampaign, type TokenRef } from '../Game';
 
@@ -23,6 +23,9 @@ export function Feed({ onToken }: { onToken: (t: TokenRef) => void }) {
   const dmStatus = useClient((s) => s.state!.dmStatus);
   const stream = useClient((s) => s.stream);
   const privateNotes = useClient((s) => s.privateNotes);
+  const recentRolls = useClient((s) => s.recentRolls);
+  // checks rolled during the live beat (not yet part of a finished beat)
+  const liveRolls = recentRolls.filter((r) => r.id.startsWith('roll') && !feed.some((f) => f.kind === 'beat' && f.rolls.some((x) => x.id === r.id)));
   const ref = useRef<HTMLDivElement>(null);
   const follow = useRef(true); // reader is keeping up with the latest turn
   const anchorTop = useRef(0); // where the view settled for the latest turn
@@ -88,7 +91,7 @@ export function Feed({ onToken }: { onToken: (t: TokenRef) => void }) {
               ))}
             </ul>
           )}
-          {stream?.text ? <p className="narr">{stream.text}</p> : <p className="thinking">{dmStatus === 'slow' || dmStatus === 'error' ? t('game.tomes') : status === 'rolling' ? t('game.waitingRolls') : t('game.dmThinking')}</p>}
+          {stream?.parts?.length ? <Story parts={stream.parts} rolls={liveRolls} onToken={onToken} /> : stream?.text ? <p className="narr">{stream.text}</p> : <p className="thinking">{dmStatus === 'slow' || dmStatus === 'error' ? t('game.tomes') : status === 'rolling' ? t('game.waitingRolls') : t('game.dmThinking')}</p>}
         </article>
       )}
       {unseen && <button className="new-pill caps" onClick={jumpToLatest}>{t('game.new')}</button>}
@@ -99,7 +102,6 @@ export function Feed({ onToken }: { onToken: (t: TokenRef) => void }) {
 function Entry({ e, onToken }: { e: FeedEntry; onToken: (t: TokenRef) => void }) {
   const { t } = useTranslation();
   const state = useClient((s) => s.state)!;
-  const c = useCampaign()!;
   if (e.kind === 'previously')
     return (
       <article className="beat previously" data-key={e.id}>
@@ -126,26 +128,48 @@ function Entry({ e, onToken }: { e: FeedEntry; onToken: (t: TokenRef) => void })
           ))}
         </ul>
       )}
-      <p className="narr">{e.narration}</p>
-      {e.npcLines.map((l, k) => {
-        const npc = c.npcs.find((n) => n.id === l.npcId);
-        if (!npc) return null;
-        return (
-          <div key={k} className="npc-line" style={{ ['--mood' as string]: MOOD_COLOR[l.mood] ?? 'var(--gold)' }}>
-            <button className="npc-face" onClick={() => onToken({ kind: 'npc', id: npc.id })} aria-label={npc.name}>
-              <Art id={npc.portrait} kind="portrait" label={npc.name} />
-            </button>
-            <p><span className="npc-name smallcaps">{npc.name}</span> {l.line}</p>
-          </div>
-        );
-      })}
-      {e.rolls.length > 0 && <div className="rolls">{e.rolls.map((r) => <RollChip key={r.id} r={r} />)}</div>}
+      {e.parts ? (
+        <Story parts={e.parts} rolls={e.rolls} onToken={onToken} />
+      ) : (
+        <>
+          <p className="narr">{e.narration}</p>
+          {e.npcLines.map((l, k) => <NpcLine key={k} npcId={l.npcId} line={l.line} mood={l.mood} onToken={onToken} />)}
+        </>
+      )}
+      {e.rolls.length > 0 && !e.parts?.some((p) => p.kind === 'rolls') && <div className="rolls">{e.rolls.map((r) => <RollChip key={r.id} r={r} />)}</div>}
       {e.toasts.length > 0 && (
         <p className="fx">
           {e.toasts.map((x, k) => <span key={k} className={`fx-${x.kind}`}>{x.text}</span>)}
         </p>
       )}
     </article>
+  );
+}
+
+/** A beat in reading order: narration, NPC lines between it, and the roll chips where the dice fell. */
+function Story({ parts, rolls, onToken }: { parts: StoryPart[]; rolls?: RollResult[]; onToken: (t: TokenRef) => void }) {
+  return (
+    <>
+      {parts.map((p, k) =>
+        p.kind === 'n' ? <p key={k} className="narr">{p.text}</p>
+        : p.kind === 'npc' ? <NpcLine key={k} npcId={p.npcId} line={p.line} mood={p.mood} onToken={onToken} />
+        : rolls?.length ? <div key={k} className="rolls">{rolls.map((r) => <RollChip key={r.id} r={r} />)}</div> : null,
+      )}
+    </>
+  );
+}
+
+function NpcLine({ npcId, line, mood, onToken }: { npcId: string; line: string; mood: string; onToken: (t: TokenRef) => void }) {
+  const c = useCampaign()!;
+  const npc = c.npcs.find((n) => n.id === npcId);
+  if (!npc) return null;
+  return (
+    <div className="npc-line" style={{ ['--mood' as string]: MOOD_COLOR[mood] ?? 'var(--gold)' }}>
+      <button className="npc-face" onClick={() => onToken({ kind: 'npc', id: npc.id })} aria-label={npc.name}>
+        <Art id={npc.portrait} kind="portrait" label={npc.name} />
+      </button>
+      <p><span className="npc-name smallcaps">{npc.name}</span> {line}</p>
+    </div>
   );
 }
 

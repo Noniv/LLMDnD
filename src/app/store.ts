@@ -1,7 +1,7 @@
 // Client-side mirror of the host's GameState + local UI state. Never mutates game state itself.
 import { create } from 'zustand';
 import { applyPatches, enablePatches } from 'immer';
-import type { FeedEntry, GameState, PendingRoll, RollResult } from '../game/types';
+import type { FeedEntry, GameState, PendingRoll, RollResult, StoryPart } from '../game/types';
 import type { ClientMsg, HostMsg } from '../net/protocol';
 import { sfx } from './sfx';
 
@@ -16,9 +16,11 @@ type ClientStore = {
   you: { playerId: string; heroId?: string; isHost: boolean } | null;
   secret?: string;
   privateNotes: FeedEntry[];
-  stream: { beat: number; text: string; done: boolean } | null;
+  stream: { beat: number; text: string; done: boolean; parts?: StoryPart[] } | null;
   rollQueue: PendingRoll[];
   rollShow: RollResult | null; // latest roll animation to show big
+  rollTapped: string | null; // the roll this player just tapped (plays the big die)
+  tapRoll: (id: string | null) => void;
   recentRolls: RollResult[];
   toasts: Toast[];
   ping?: number;
@@ -40,6 +42,8 @@ export const useClient = create<ClientStore>((set, get) => ({
   stream: null,
   rollQueue: [],
   rollShow: null,
+  rollTapped: null,
+  tapRoll: (id) => set({ rollTapped: id }),
   recentRolls: [],
   toasts: [],
   sender: null,
@@ -50,8 +54,8 @@ export const useClient = create<ClientStore>((set, get) => ({
     set((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, tone }] }));
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), tone === 'warn' || tone === 'error' ? 5200 : 3600);
   },
-  dismissRoll: () => set({ rollShow: null }),
-  reset: () => set({ conn: 'idle', state: null, you: null, privateNotes: [], stream: null, rollQueue: [], rollShow: null, recentRolls: [], toasts: [], sender: null, secret: undefined }),
+  dismissRoll: () => set({ rollShow: null, rollTapped: null }),
+  reset: () => set({ conn: 'idle', state: null, you: null, privateNotes: [], stream: null, rollQueue: [], rollShow: null, rollTapped: null, recentRolls: [], toasts: [], sender: null, secret: undefined }),
   onHost: (m) => {
     const s = get();
     switch (m.t) {
@@ -87,7 +91,7 @@ export const useClient = create<ClientStore>((set, get) => ({
         break;
       }
       case 'dmStream':
-        set({ stream: { beat: m.beat, text: m.text, done: !!m.done } });
+        set({ stream: { beat: m.beat, text: m.text, done: !!m.done, parts: m.parts } });
         break;
       case 'private':
         if (m.secret) set({ secret: m.secret });
@@ -100,12 +104,10 @@ export const useClient = create<ClientStore>((set, get) => ({
       case 'rollReq':
         set({ rollQueue: [...s.rollQueue.filter((r) => r.id !== m.roll.id), m.roll] });
         sfx.chime();
-        navigator.vibrate?.([30, 60, 30]);
         break;
       case 'rollRes': {
-        const mine = m.roll.heroId === s.you?.heroId;
-        // my own rolls (checks, attacks, death saves) play the big die; enemy attacks on me show as chips
-        const show = mine && !m.roll.id.startsWith('ea-');
+        // only a roll the player tapped plays the big die; everything else shows as a chip in the story
+        const show = m.roll.id === s.rollTapped;
         set({ rollQueue: s.rollQueue.filter((r) => r.id !== m.roll.id), recentRolls: [...s.recentRolls.slice(-20), m.roll], ...(show ? { rollShow: m.roll } : {}) });
         break;
       }

@@ -63,7 +63,48 @@ export function dropRepeatedQuotes(narration: string, npcLines: string[]): strin
   if (!lines.length) return narration;
   const out = narration.replace(/\s*(?:[,:—–-]\s*)?[„“"'‘»«]([^„“”"'’»«]{6,})[”"'’«»]\s*(?:[—–-]?\s*(?:szepcze|mówi|syczy|krzyczy|dodaje|odpowiada|says|whispers|hisses|shouts|adds)[^.!?]*)?/giu, (m, quoted: string) => {
     const q = norm(quoted);
+    // a short quote inside the sentence ("rzuca krótkie „nie teraz” i odchodzi") is part of the grammar; after a colon it stands alone
+    if (q.split(' ').length < 4 && !/^\s*[:—–-]/.test(m)) return m;
     return lines.some((l) => l.includes(q) || q.includes(l)) ? ' ' : m;
   });
   return out.replace(/\s+([,.;:!?…])/g, '$1').replace(/[ 	]{2,}/g, ' ').replace(/:\s*\./g, '.').trim();
+}
+
+const DASH_OR_QUOTE = /^[\s–—-]*[„“"'‘»«–—-]/u;
+const SPEECH_PART = /^[\s„“"'‘»«–—-]*([^„“”"'’»«–—]+)/u;
+
+/**
+ * Narration must move on: drop sentences the players already read (earlier beats, the scene text,
+ * the setup before a roll) and dialogue an NPC already said, including Polish dash-style speech.
+ */
+export function dropRepeatedSentences(narration: string, refs: string[], allowEmpty = false): string {
+  const pool = refs.map(norm).filter(Boolean).join(' | ');
+  if (!pool) return narration;
+  const seen = (frag: string, minWords: number) => {
+    const n = norm(frag);
+    return n.split(' ').length >= minWords && n.length >= 10 && pool.includes(n);
+  };
+  const out = narration.split(/\n{2,}/).map((para) => {
+    const kept: string[] = [];
+    let lastDroppedSpeech = false;
+    for (const s of sentences(para)) {
+      const speech = DASH_OR_QUOTE.test(s);
+      const said = speech ? (s.match(SPEECH_PART)?.[1] ?? '') : '';
+      if (seen(s, 4) || (speech && seen(said, 3)) || (speech && lastDroppedSpeech && norm(said).split(' ').length < 3)) {
+        lastDroppedSpeech = speech;
+        continue;
+      }
+      lastDroppedSpeech = false;
+      kept.push(s);
+    }
+    return kept.join(' ');
+  }).filter(Boolean).join('\n\n').trim();
+  return out || (allowEmpty ? '' : narration);
+}
+
+/** True when every sentence of an NPC line was already said (the NPC is only repeating itself). */
+export function isRepeatLine(line: string, said: string[]): boolean {
+  const pool = said.map(norm).filter(Boolean).join(' | ');
+  const parts = sentences(line).map(norm).filter((p) => p.split(' ').length >= 2);
+  return !!pool && parts.length > 0 && parts.every((p) => pool.includes(p));
 }

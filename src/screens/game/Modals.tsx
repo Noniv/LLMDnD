@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient } from '../../app/store';
 import { runtime } from '../../app/runtime';
@@ -12,85 +12,58 @@ import { go } from '../../app/App';
 import { pacing } from '../../game/pacing';
 import { TemperatureSlider } from '../TemperatureSlider';
 
-/* ───────── Roll modal: request → tap/shake → tumble → land → math → outcome ───────── */
+/* ───────── Roll modal: opens only after the player taps "Roll" in the composer → tumble → land → math → outcome ───────── */
 export function RollModal() {
   const { t } = useTranslation();
-  const me = useMe();
-  const queue = useClient((s) => s.rollQueue);
+  const tapped = useClient((s) => s.rollTapped);
   const show = useClient((s) => s.rollShow);
-  const send = useClient((s) => s.send);
   const dismiss = useClient((s) => s.dismissRoll);
-  const req = queue.find((r) => r.heroId === me?.id);
-  const [phase, setPhase] = useState<'idle' | 'tumble' | 'land' | 'result'>('idle');
+  const [phase, setPhase] = useState<'tumble' | 'land' | 'result'>('tumble');
   const [tumbleFace, setTumbleFace] = useState(20);
-  const sentRef = useRef<string | null>(null);
 
-  // shake to roll
+  // spin while the host answers
   useEffect(() => {
-    if (!req) return;
-    let last = 0;
-    const onMotion = (e: DeviceMotionEvent) => {
-      const a = e.accelerationIncludingGravity;
-      if (!a) return;
-      const m = Math.abs(a.x ?? 0) + Math.abs(a.y ?? 0) + Math.abs(a.z ?? 0);
-      if (m > 38 && Date.now() - last > 1500) { last = Date.now(); roll(); }
-    };
-    addEventListener('devicemotion', onMotion);
-    return () => removeEventListener('devicemotion', onMotion);
-  }, [req?.id]); // eslint-disable-line
-
-  const roll = async () => {
-    if (!req || sentRef.current === req.id) return;
-    const DM = DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> };
-    if (DM.requestPermission && !sessionStorage.getItem('gt.motion')) { try { await DM.requestPermission(); sessionStorage.setItem('gt.motion', '1'); } catch { /* ignore */ } }
-    sentRef.current = req.id;
-    sfx.diceRoll();
-    navigator.vibrate?.(20);
+    if (!tapped || show) return;
     setPhase('tumble');
-    send({ t: 'roll', v: 1, rollId: req.id });
-  };
+    const iv = setInterval(() => setTumbleFace(1 + Math.floor(Math.random() * 20)), 70);
+    const safety = setTimeout(dismiss, 8000); // host never answered: do not trap the screen
+    return () => { clearInterval(iv); clearTimeout(safety); };
+  }, [tapped, !!show]); // eslint-disable-line
 
-  // when a result for me arrives, play it
+  // the result arrived: land it
   useEffect(() => {
     if (!show) return;
-    setPhase('tumble');
-    let i = 0;
     const iv = setInterval(() => setTumbleFace(1 + Math.floor(Math.random() * 20)), 70);
-    const t1 = setTimeout(() => { clearInterval(iv); setPhase('land'); sfx.diceLand(); navigator.vibrate?.(30); }, 900);
+    const t1 = setTimeout(() => { clearInterval(iv); setPhase('land'); sfx.diceLand(); navigator.vibrate?.(30); }, 700);
     const t2 = setTimeout(() => {
       setPhase('result');
       const good = show.outcome === 'crit' || show.outcome === 'success';
       if (show.outcome === 'crit') sfx.crit(); else if (good || show.outcome === 'cost') sfx.success(); else sfx.fail();
       navigator.vibrate?.(good ? [20, 40, 20] : 80);
-    }, 1500);
-    const t3 = setTimeout(() => { dismiss(); setPhase('idle'); sentRef.current = null; }, 4200);
-    void i;
+    }, 1200);
+    const t3 = setTimeout(dismiss, 3800);
     return () => { clearInterval(iv); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [show?.id]); // eslint-disable-line
 
-  if (!req && !show) return null;
+  if (!tapped && !show) return null;
   const r = show;
   const good = r && (r.outcome === 'crit' || r.outcome === 'success');
   const tone = !r || phase !== 'result' ? 'gold' : r.outcome === 'cost' ? 'gold' : good ? 'verdigris' : 'ember';
   const skillName = (s: string) => (s === 'attack' ? t('roll.attack') : t(`skill.${s}`));
   return (
-    <div className="roll-modal" role="dialog" aria-modal="true" aria-label={t('roll.title')} onClick={() => r && phase === 'result' && (dismiss(), setPhase('idle'), (sentRef.current = null))}>
+    <div className="roll-modal" role="dialog" aria-modal="true" aria-label={t('roll.title')} onClick={() => r && phase === 'result' && dismiss()}>
       <div className="roll-inner">
-        <span className="caps lbl">{skillName(r?.skill ?? req!.skill)}</span>
-        <p className="roll-reason">{r?.reason || req?.reason}</p>
-        {(req?.adv ?? r?.adv) !== 'none' && <span className={`caps small ${(req?.adv ?? r?.adv) === 'adv' ? 'verdigris' : 'ember'}`}>{t(`roll.${req?.adv ?? r?.adv}`)}</span>}
-        <button className={`die-btn ${phase}`} onClick={(e) => { e.stopPropagation(); void roll(); }} disabled={!!r || phase !== 'idle'} aria-label={t('roll.roll')}>
-          <D20 size={190} face={phase === 'tumble' ? tumbleFace : r ? r.kept : 20} rolling={phase === 'tumble'} tone={tone} />
-        </button>
-        {r && phase === 'result' ? (
+        {r && <span className="caps lbl">{skillName(r.skill)}</span>}
+        {r && <p className="roll-reason">{r.reason}</p>}
+        <div className={`die-btn ${phase}`}>
+          <D20 size={190} face={phase === 'tumble' || !r ? tumbleFace : r.kept} rolling={phase === 'tumble'} tone={tone} />
+        </div>
+        {r && phase === 'result' && (
           <div className="roll-result fade-in">
             <p className="num roll-math">{r.faces.length > 1 && <span className="mist">{r.faces.join(' / ')} → </span>}{r.kept} {r.mod >= 0 ? '+' : '−'} {Math.abs(r.mod)} = <b>{r.total}</b> <span className="mist">vs {r.skill === 'attack' ? t('sheet.ac') : t('roll.dc')} {r.dc}</span></p>
             <p className={`caps roll-word ${tone}`}>{r.skill === 'attack' ? t(`outcome.${good ? (r.outcome === 'crit' ? 'crit' : 'hit') : 'miss'}`) : t(`outcome.${r.outcome}`)}{r.damage ? ` · ${r.damage}` : ''}</p>
           </div>
-        ) : !r ? (
-          <Button variant="primary" onClick={(e) => { e.stopPropagation(); void roll(); }} disabled={phase !== 'idle'}>{t('roll.roll')}</Button>
-        ) : null}
-        {!r && <p className="hint">{t('roll.shake')}</p>}
+        )}
       </div>
     </div>
   );

@@ -335,6 +335,7 @@
   "roll": {
     "title": "Roll",
     "roll": "Roll",
+    "forThem": "Roll for them",
     "shake": "Tap the die or shake your phone",
     "dc": "DC",
     "attack": "Attack",

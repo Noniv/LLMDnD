@@ -68,7 +68,7 @@ class Runtime {
       hostPlayerId: playerId(),
       resume: o.resume,
       msg: (k, p) => msgFor(this.engine?.state.settings.narrationLang ?? lang)(k, p),
-      dm: (x) => callDmWithRetry({ apiKey: getApiKey(), model: model(), provider: provider(), temperature: this.engine?.state.settings.temperature ?? DEFAULT_TEMPERATURE, system: x.system, user: x.user, onNarration: x.onNarration }),
+      dm: (x) => callDmWithRetry({ apiKey: getApiKey(), model: model(), provider: provider(), temperature: this.engine?.state.settings.temperature ?? DEFAULT_TEMPERATURE, system: x.system, user: x.user, onStory: x.onStory }),
       text: (x) => callText({ apiKey: getApiKey(), model: model(), provider: provider(), ...x }),
       persist: (s) => putSave(s),
       log: (...a) => console.warn('[host]', ...a),

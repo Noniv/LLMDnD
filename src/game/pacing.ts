@@ -36,3 +36,11 @@ export function pacing(c: Campaign, s: GameState): { status: PacingStatus; elaps
   };
   return { status, elapsedMin, budgetEnd, hint: hints[status] };
 }
+
+/** The story may enter the next act once the act's goal is met (an exit flag) or its time is nearly up. */
+export function nextActOpen(c: Campaign, s: GameState, extraFlags: string[] = []): boolean {
+  const act = c.acts.find((a) => a.n === s.clock.act);
+  if (!act || !act.exitFlags.length) return true;
+  if (act.exitFlags.some((f) => s.flags[f] || extraFlags.includes(f))) return true;
+  return pacing(c, s).status !== 'ok';
+}

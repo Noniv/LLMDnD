@@ -337,6 +337,7 @@
   "roll": {
     "title": "Rzut",
     "roll": "Rzuć",
+    "forThem": "Rzuć za nich",
     "shake": "Stuknij kość albo potrząśnij telefonem",
     "dc": "ST",
     "attack": "Atak",
