@@ -30,7 +30,7 @@ export function Feed({ onToken }: { onToken: (t: TokenRef) => void }) {
   const prevKey = useRef('');
   const [unseen, setUnseen] = useState(false);
 
-  const merged: FeedEntry[] = [...feed, ...privateNotes].sort((a, b) => a.ts - b.ts);
+  const merged: FeedEntry[] = [...feed, ...privateNotes.filter((n) => n.kind !== 'private' || n.text.replace(/[\s.…—–-]/g, '').length >= 3)].sort((a, b) => a.ts - b.ts);
   const busy = status === 'thinking' || status === 'resolving' || status === 'rolling';
   const lastKey = busy ? 'live' : merged.at(-1)?.id ?? '';
 
@@ -108,6 +108,7 @@ function Entry({ e, onToken }: { e: FeedEntry; onToken: (t: TokenRef) => void })
       </article>
     );
   if (e.kind === 'system') return e.text ? <p className="system-line" data-key={e.id}>{e.text}</p> : null;
+  if (e.kind === 'private' && e.text.replace(/[\s.…—–-]/g, '').length < 3) return null;
   if (e.kind === 'private')
     return (
       <article className="beat private" data-key={e.id}>

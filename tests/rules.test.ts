@@ -186,3 +186,23 @@ describe('effects (every type)', () => {
     expect(run(late, fx('setFlag', { text: 'ending:silenced', value: 1 })).endingId).toBe('silenced');
   });
 });
+
+import { tidyNarration, dropRepeatedQuotes } from '../src/dm/tidy';
+describe('narration guard', () => {
+  it('keeps the sane start of a drifting reply and drops word salad and refusals', () => {
+    const drift = 'Brann krzyczy, że żyje. Wdowa Marsh zrywa się i już wyciąga nóż do patroszenia, a Odo krzyczy, by tego nie robić. Razem z nią podważacie wieko — w środku leży Tobin, blady jak rybi brzuch, z wodorostami we włosach, pełen świeżych wodorostów, choć go owinięto. Mokre oczy otwierają się i patrzą wprost na was. Zawsze przed powinnością grzebania czytamy pouczenie o spoczynku w ziemi — spoczynek, według ksiąg, trwa niepodzielnie i jest nie do przerwania. Nie mogę pomóc w uchyleniu trumny ani przerwać spoczynku zmarłego. Posłuchajcie gróbowego Cillę za wiosną, kiedy odlatujemy do Southfield.';
+    const out = tidyNarration(drift);
+    expect(out).toMatch(/patrzą wprost na was\./);
+    expect(out).not.toMatch(/Nie mogę/);
+    expect(tidyNarration(drift, 70).endsWith('patrzą wprost na was.')).toBe(true);
+  });
+  it('drops a quote in narration that repeats an NPC line', () => {
+    const n = 'Osk pyta ojca Odo o dzwon, a ksiądz blednie i szepcze: „Nie teraz, dziecko”. Lisbet milknie.';
+    expect(dropRepeatedQuotes(n, ['Nie teraz, dziecko. To nie miejsce na takie pytania.'])).toBe('Osk pyta ojca Odo o dzwon, a ksiądz blednie i szepcze. Lisbet milknie.');
+    expect(dropRepeatedQuotes(n, ['Coś zupełnie innego.'])).toBe(n);
+  });
+  it('leaves short narration and NPC first-person speech alone', () => {
+    expect(tidyNarration('Fale biją o klif. Odo milknie.')).toBe('Fale biją o klif. Odo milknie.');
+    expect(tidyNarration('Ja tego nie otworzę, dziecko.', 30, true)).toBe('Ja tego nie otworzę, dziecko.');
+  });
+});

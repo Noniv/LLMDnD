@@ -93,7 +93,8 @@
     "temperature": "Narration style (temperature)",
     "tempLow": "Calm, predictable",
     "tempHigh": "Loose, surprising",
-    "temperatureHint": "Lower values make the game master plainer and more consistent. 0.7 is a good start."
+    "temperatureHint": "Lower values make the game master plainer and more consistent. 0.7 is a good start.",
+    "modelHint": "The default model handles Polish best; some other models produce broken Polish."
   },
   "veil": {
     "children": "Harm to children",

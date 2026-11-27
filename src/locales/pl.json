@@ -95,7 +95,8 @@
     "temperature": "Styl narracji (temperatura)",
     "tempLow": "Stonowana, przewidywalna",
     "tempHigh": "Swobodna, zaskakująca",
-    "temperatureHint": "Niższa wartość sprawia, że MG pisze prościej i spójniej. 0,7 to dobry start."
+    "temperatureHint": "Niższa wartość sprawia, że MG pisze prościej i spójniej. 0,7 to dobry start.",
+    "modelHint": "Domyślny model najlepiej radzi sobie po polsku; niektóre inne modele piszą po polsku z błędami i bez sensu."
   },
   "veil": {
     "children": "Krzywda dzieci",

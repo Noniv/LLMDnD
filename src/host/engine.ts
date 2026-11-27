@@ -8,6 +8,7 @@ import type { DmTurn, Effect } from '../dm/schema';
 import { pacing } from '../game/pacing';
 import { localizeCampaign } from '../content/localize';
 import { makeScrubber } from '../dm/scrub';
+import { tidyNarration, dropRepeatedQuotes } from '../dm/tidy';
 import { L, applyEffects, bestWeapon, cryptoRng, damageEnemy, healHero, moraleBreaks, newGame, resolveAttack, resolveCheck, rollDice, shortRest, deathSave, CONFIG, type Rng, type Toast } from '../game/rules';
 import type { FeedEntry, GameState, Hero, Intent, PendingRoll, RollResult, Settings, Skill } from '../game/types';
 import { APP_VERSION, type ClientMsg, type HostMsg, type HostTransport, type PrivateData } from '../net/protocol';
@@ -534,7 +535,9 @@ export class HostEngine {
         const now = Date.now();
         if (!done && now - lastSent < this.timing.STREAM_THROTTLE_MS) return;
         lastSent = now;
-        this.broadcast({ t: 'dmStream', v: 1, beat: beatN, text: scrub(text), done });
+        // same guard as the final turn, so the live text never shows what the finished turn drops
+        const shown = text.split(/\n{2,}/).map((p) => tidyNarration(scrub(p))).join('\n\n');
+        this.broadcast({ t: 'dmStream', v: 1, beat: beatN, text: shown, done });
       };
       const slowTimer = setTimeout(() => this.mutate((d) => { d.dmStatus = 'slow'; }), 6000);
       const r1 = await this.o.dm({ system, user: buildUserMessage(c, this.state, { inputs, xcard, extra }), onNarration: (t) => stream(t) });
@@ -675,8 +678,8 @@ export class HostEngine {
     const scrub = makeScrubber(this.campaign, this.state);
     for (const t of [t1, t2, final]) {
       if (!t) continue;
-      t.narration = scrub(t.narration);
-      for (const l of t.npc_lines) l.line = scrub(l.line);
+      for (const l of t.npc_lines) l.line = tidyNarration(scrub(l.line), 40, true);
+      t.narration = dropRepeatedQuotes(tidyNarration(scrub(t.narration)), t.npc_lines.map((l) => l.line));
       for (const sg of t.suggestions) sg.options = sg.options.map(scrub).filter(Boolean);
       for (const p of t.private_notes) p.text = scrub(p.text);
       for (const m of t.memory) m.fact = scrub(m.fact);
@@ -743,8 +746,9 @@ export class HostEngine {
     for (const r of deathRolls) this.broadcast({ t: 'rollRes', v: 1, roll: r });
     // private notes
     for (const p of [...t1.private_notes, ...(t2?.private_notes ?? [])]) {
+      // empty notes (or ones that were only an internal id) are not worth a blue box
+      if (!this.priv[p.heroId] || p.text.replace(/[\s.…—–-]/g, '').length < 3) continue;
       const entry: FeedEntry = { kind: 'private', id: nid('p'), heroId: p.heroId, text: p.text, ts: Date.now() };
-      if (!this.priv[p.heroId]) continue;
       this.priv[p.heroId].notes.push(entry);
       this.sendToHero(p.heroId, { t: 'private', v: 1, entry });
     }

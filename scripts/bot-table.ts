@@ -29,8 +29,15 @@ const msg = (k: string, p?: Record<string, string | number>) => {
 const engine = new HostEngine({
   campaign: c,
   settings: { narrationLang: lang, tone: 'humour', gore: 'medium', veils: [], model: '', provider: '' },
-  dm: (x) => callDmWithRetry({ apiKey, system: x.system, user: x.user }),
-  text: (x) => callText({ apiKey, ...x }),
+  dm: async (x) => {
+    const r = await callDmWithRetry({ apiKey, system: x.system, user: x.user, model: process.env.GT_MODEL, provider: process.env.GT_PROVIDER, temperature: Number(process.env.GT_TEMP ?? 0.7) });
+    if (process.env.GT_RAW) {
+      const npc = r.turn?.npc_lines.map((l) => `${l.npcId}: ${l.line}`).join(' | ') ?? '';
+      console.log(`RAW ${r.ok ? '' : 'ERR ' + r.error} | ${(r.turn?.narration ?? '').replace(/\s+/g, ' ')}${npc ? ' || ' + npc : ''}`);
+    }
+    return r;
+  },
+  text: (x) => callText({ apiKey, model: process.env.GT_MODEL, provider: process.env.GT_PROVIDER, ...x }),
   msg,
   hostPlayerId: 'bot-0',
   timing: { BEAT_WINDOW_MS: 30, COMBAT_WINDOW_MS: 30, ALL_IN_DEBOUNCE_MS: 5, ROLL_TIMEOUT_MS: 10 },

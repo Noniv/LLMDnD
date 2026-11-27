@@ -188,6 +188,7 @@ function TableSettings() {
             <summary className="caps">{t('settings.advanced')}</summary>
             <label className="lbl" htmlFor="model">{t('settings.model')}</label>
             <input id="model" className="field" value={s.model} onChange={(e) => upd({ model: e.target.value || DEFAULT_MODEL })} />
+            <p className="hint">{t('settings.modelHint')}</p>
             <label className="lbl" htmlFor="prov" style={{ marginTop: 8 }}>{t('settings.provider')}</label>
             <input id="prov" className="field" value={s.provider} onChange={(e) => upd({ provider: e.target.value || DEFAULT_PROVIDER })} />
             <label className="lbl" style={{ marginTop: 12 }}>{t('settings.turn')}</label>
