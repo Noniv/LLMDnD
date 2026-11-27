@@ -274,7 +274,8 @@ export class HostEngine {
       s.startedAt = Date.now();
       // The opening is the authored read-aloud, shown once. The DM speaks only after the players act,
       // so the table starts on a still scene instead of several unprompted turns.
-      const narration = L(node.readAloud, lang);
+      // setup first (who/where/goal), then what is happening right now
+      const narration = [L(this.campaign.meta.opening, lang), L(node.readAloud, lang)].join('\n\n');
       s.feed.push({ kind: 'beat', id: nid('b'), seq: s.seq, inputs: [], narration, npcLines: [], rolls: [], toasts: [], ts: Date.now() });
       s.chronicle.recent.push({ inputs: '(opening scene, shown to players)', narration });
     });

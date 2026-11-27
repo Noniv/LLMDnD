@@ -587,9 +587,12 @@ export function normaliseEffect(e: Effect, s: GameState, c: Campaign): Effect {
   if ((e.type === 'npcDisposition' || e.type === 'npcPatience') && !isNpc(e.target) && isNpc(e.text)) return { ...e, target: e.text };
   if ((e.type === 'addCondition' || e.type === 'removeCondition') && e.text && !e.target) return { ...e, target: e.text };
   if (e.type === 'setFlag' && !e.text && e.target && !s.heroes.some((h) => h.id === e.target)) return { ...e, text: e.target };
-  if (e.type === 'revealClue' && !e.text && e.target) return { ...e, text: e.target };
-  // padding: a clue field holding just a hero/npc id carries nothing
-  if (e.type === 'revealClue' && e.text && (s.heroes.some((h) => h.id === e.text) || s.npcs[e.text])) return { ...e, text: null, target: null };
+  if (e.type === 'revealClue') {
+    const text = e.text || e.target;
+    // padding: a clue field holding just a hero/npc id carries nothing
+    if (text && (s.heroes.some((h) => h.id === text) || s.npcs[text])) return { ...e, text: null, target: null };
+    if (text !== e.text) return { ...e, text };
+  }
   // a short noun in text with no item object = simple loot ("torch")
   if (e.type === 'addItem' && !e.item && e.text && !catalogue(c).some((i) => i.id === e.text) && e.text.length <= 32 && !/[.!?]/.test(e.text) && e.text.split(/\s+/).length <= 4)
     return { ...e, item: { name: e.text.charAt(0).toUpperCase() + e.text.slice(1), text: '', tags: ['loot'], effect: 'none' }, text: null };
