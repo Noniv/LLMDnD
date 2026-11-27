@@ -34,14 +34,16 @@ await host.waitForSelector('#key');
 await host.fill('#key', key);
 await host.locator('.settings-body .btn').first().click();
 await host.locator('.hero-card .btn.primary').first().click();
-const link = await host.evaluate(() => { const ah = JSON.parse(localStorage.getItem('gt.activeHost')); return `${location.origin}/#j=${ah.words}.${ah.secret}`; });
-log('room link', link);
+const code = await host.locator('.room-code-big').innerText().then((s) => s.replace(/\s/g, ''));
+log('room code', code);
 
 const players = [];
 for (let i = 0; i < N; i++) {
   const p = await phone(['Kuba', 'Zosia', 'Marek', 'Ewa', 'Tomek', 'Ala', 'Piotr'][i]);
-  await p.goto(link);
+  // the real flow: landing → Join a table → type the code
   await p.reload();
+  await p.locator('.landing-actions .btn').last().click();
+  await p.fill('#code', code);
   await p.waitForSelector('#name');
   await p.locator('.btn.primary').click();
   players.push(p);

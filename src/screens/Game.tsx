@@ -55,7 +55,7 @@ export function Game() {
     if (!state && conn === 'idle') {
       const lj = lastJoin();
       if (activeHost()) go('lobby');
-      else if (lj) location.hash = `#j=${lj.words}${lj.secret ? '.' + lj.secret : ''}`;
+      else if (lj) location.hash = `#j=${lj.code}`;
       else go('');
     }
     if (state?.phase === 'lobby') go(you?.isHost ? 'lobby' : 'join');

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient } from '../app/store';
 import { runtime } from '../app/runtime';
-import { normaliseWords, parseJoinHash } from '../net/room';
+import { normaliseCode, CODE_LEN } from '../net/room';
 import { campaignById } from '../content';
 import { L } from '../game/rules';
 import { Art } from '../ui/Art';
@@ -33,15 +33,15 @@ export function TableScreen() {
 
   if (!state) {
     const join = () => {
-      const w = normaliseWords(words) ?? parseJoinHash(words)?.words;
-      if (w) void runtime.join(w, parseJoinHash(words)?.secret, true);
+      const c = normaliseCode(words);
+      if (c) void runtime.join(c, true);
     };
     return (
       <main className="screen">
         <TopBar title={t('table.title')} onBack={() => go('')} />
         <Frame className="pad" style={{ margin: 16 }}>
           <p>{t('table.intro')}</p>
-          <input className="field" value={words} onChange={(e) => setWords(e.target.value)} placeholder="ash-raven-crypt" />
+          <input className="field code-field num" value={words} maxLength={CODE_LEN} autoCapitalize="characters" autoComplete="off" onChange={(e) => setWords(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))} onKeyDown={(e) => e.key === 'Enter' && join()} placeholder="ABCD" />
           <div style={{ height: 12 }} />
           <Button variant="primary" block onClick={join}>{t('table.watch')}</Button>
         </Frame>

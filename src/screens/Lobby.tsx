@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import QRCode from 'qrcode';
 import { useClient } from '../app/store';
 import { runtime, activeHost, getApiKey, setApiKey, keyRemembered, getRelay, setRelay } from '../app/runtime';
 import { getSave } from '../app/saves';
 import { campaignById } from '../content';
-import { joinLink } from '../net/room';
 import { checkKey, DEFAULT_MODEL, DEFAULT_PROVIDER } from '../dm/openrouter';
 import { Art } from '../ui/Art';
-import { Button, Divider, Frame, Icon, Medallion, RuneRing } from '../ui/kit';
+import { Button, Divider, Frame, Medallion, RuneRing } from '../ui/kit';
 import { TopBar } from './common';
 import { HeroPicker } from './HeroPicker';
 import { go } from '../app/App';
@@ -33,7 +31,7 @@ export function Lobby() {
               setRestoring(true);
               const save = await getSave(ah.saveId);
               if (save) {
-                await runtime.startHost({ campaignId: save.campaignId, settings: save.state.settings, resume: save, words: ah.words, secret: ah.secret });
+                await runtime.startHost({ campaignId: save.campaignId, settings: save.state.settings, resume: save, code: ah.code });
                 if (save.state.phase === 'play') { go('game'); void runtime.engine?.resumePlay(); }
               } else {
                 setRestoring(false);
@@ -60,7 +58,7 @@ export function Lobby() {
             <span className="tag num">~2 h · 1–8</span>
           </div>
         </Frame>
-        <RoomQr />
+        <RoomCode />
         <Seats />
         <NameField />
         <h3 className="section-h caps">{t('lobby.pickYours')}</h3>
@@ -83,29 +81,17 @@ function NameField() {
   );
 }
 
-function RoomQr() {
+function RoomCode() {
   const { t } = useTranslation();
-  const [svg, setSvg] = useState('');
-  const link = useMemo(() => joinLink(runtime.words, runtime.secret), []);
-  useEffect(() => {
-    void QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#E2B66E', light: '#00000000' } }).then(setSvg);
-  }, [link]);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link); useClient.getState().toast(t('lobby.copied'), 'good'); } catch { /* ignore */ }
-  };
-  const share = async () => {
-    try { await navigator.share({ title: 'Grimtable', text: t('lobby.shareText'), url: link }); } catch { void copy(); }
-  };
+  const site = location.host + location.pathname.replace(/index\.html$/, '');
   return (
-    <section className="qr-block">
-      <RuneRing size={260}>
-        <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} aria-label={t('lobby.qrAlt')} role="img" />
+    <section className="code-block">
+      <RuneRing size={250}>
+        <div className="room-code-big num" aria-label={t('lobby.codeAlt', { code: runtime.code.split('').join(' ') })}>
+          {runtime.code.split('').map((ch, i) => <span key={i}>{ch}</span>)}
+        </div>
       </RuneRing>
-      <div className="room-words caps">{runtime.words.split('-').join(' · ')}</div>
-      <div className="qr-actions">
-        <Button small onClick={copy}><Icon name="copy" size={18} /> {t('lobby.copy')}</Button>
-        {'share' in navigator && <Button small onClick={share}><Icon name="share" size={18} /> {t('lobby.share')}</Button>}
-      </div>
+      <p className="center code-help">{t('lobby.codeHelp', { site })}</p>
       <p className="hint center">{t('lobby.wifiHint')}</p>
     </section>
   );

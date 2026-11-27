@@ -20,7 +20,7 @@ export function Kit() {
         <div className="row-gap wrap">
           <Button variant="primary">{t('landing.host')}</Button>
           <Button>{t('landing.continue')}</Button>
-          <Button variant="pill">{t('lobby.copy')}</Button>
+          <Button variant="pill">{t('landing.go')}</Button>
           <Button variant="crescent">{t('landing.join')}</Button>
           <Button disabled>{t('lobby.begin')}</Button>
           <Button danger>{t('gm.kick')}</Button>

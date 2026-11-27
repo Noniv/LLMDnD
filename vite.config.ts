@@ -26,6 +26,8 @@ export default defineConfig({
       },
     }),
   ],
+  // The built site is committed in docs/ so GitHub Pages can serve main:/docs with no Actions.
+  build: { outDir: 'docs', emptyOutDir: true },
   server: { host: true, port: 5173 },
   test: { include: ['tests/**/*.test.ts'] },
 });

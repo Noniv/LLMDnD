@@ -1,11 +1,11 @@
-// Validates SVG art against docs/art-brief.md. Usage: node scripts/art-check.mjs [campaign|all]
+// Validates SVG art against notes/art-brief.md. Usage: node scripts/art-check.mjs [campaign|all]
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
 const root = join(import.meta.dirname, '..', 'src', 'assets', 'art');
 const which = process.argv[2] ?? 'all';
 const folders = which === 'all' ? readdirSync(root).filter((f) => statSync(join(root, f)).isDirectory()) : [which];
-const listMd = readFileSync(join(import.meta.dirname, '..', 'docs', 'art-list.md'), 'utf8');
+const listMd = readFileSync(join(import.meta.dirname, '..', 'notes', 'art-list.md'), 'utf8');
 const expected = [...listMd.matchAll(/^\s*- `([a-z0-9-]+)` —/gm)].map((m) => m[1]);
 const VB = { cover: '0 0 1080 1350', plate: '0 0 1080 720', ending: '0 0 1080 720', npc: '0 0 512 512', hero: '0 0 512 512', enemy: '0 0 256 256', item: '0 0 128 128', glyph: '0 0 64 64' };
 const typeOf = (id) =>

@@ -17,7 +17,7 @@ export function Continue() {
   const load = () => void listSaves().then(setSaves);
   useEffect(load, []);
   const resume = async (s: SaveFile) => {
-    // fresh room words; returning players are matched to their hero by playerId
+    // fresh room code; returning players are matched to their hero by playerId
     await runtime.startHost({ campaignId: s.campaignId, settings: s.state.settings, resume: s });
     go('lobby');
   };

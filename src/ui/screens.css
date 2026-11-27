@@ -56,11 +56,13 @@ p { margin: 6px 0; }
 .lobby-banner-art { position: relative; min-height: 120px; }
 .lobby-banner-text { padding: 12px 14px; }
 .lobby-banner-text p { font-size: 16px; }
-.qr-block { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
-.qr { width: 100%; height: 100%; padding: 6%; background: var(--ink); border-radius: 50%; display: grid; place-items: center; }
-.qr svg { width: 74%; height: 74%; }
-.room-words { font-size: 24px; letter-spacing: 0.18em; color: var(--gold); text-align: center; }
-.qr-actions { display: flex; gap: 10px; }
+.code-block { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; padding: 0 16px; }
+.room-code-big { display: flex; gap: 6px; }
+.room-code-big span { width: 38px; height: 54px; display: grid; place-items: center; font-size: 34px; font-weight: 600; color: var(--gold); border-bottom: 2px solid var(--gold-dim); text-shadow: 0 0 18px rgba(226, 182, 110, 0.45); }
+.room-code { font-size: 40px; letter-spacing: 0.3em; color: var(--gold); text-align: center; padding-left: 0.3em; }
+.code-help { font-size: 17px; max-width: 320px; }
+.code-field { font-size: 26px; letter-spacing: 0.4em; text-transform: uppercase; text-align: center; font-weight: 600; }
+.code-field::placeholder { letter-spacing: 0.4em; font-style: normal; }
 .seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; padding: 16px 10px 0; justify-items: center; }
 .seat { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; width: 100%; }
 .seat-name { font-size: 14px; color: var(--mist); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

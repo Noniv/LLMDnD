@@ -11,11 +11,11 @@
     "host": "Host a table",
     "continue": "Continue a table",
     "join": "Join a table",
-    "typeWords": "Type the three room words",
     "go": "Go",
-    "scanHint": "Or scan the QR code on the host's screen with your camera.",
     "about": "About",
-    "tableScreen": "Table screen"
+    "tableScreen": "Table screen",
+    "typeCode": "Room code",
+    "codeHint": "Ask the host for the 4-letter code on their screen."
   },
   "pick": {
     "title": "Choose a tale"
@@ -25,11 +25,6 @@
     "noTable": "There is no table open on this device.",
     "restore": "Restore the last table",
     "pickYours": "Your hero (the host plays too)",
-    "copy": "Copy link",
-    "copied": "Link copied",
-    "share": "Share",
-    "shareText": "Join my Grimtable",
-    "qrAlt": "QR code to join this table",
     "wifiHint": "Everyone on the same Wi-Fi connects best. Keep this screen in front.",
     "seats": "Seats",
     "empty": "empty",
@@ -39,7 +34,9 @@
     "heroesReady_one": "{{count}} hero at the table",
     "heroesReady_other": "{{count}} heroes at the table",
     "begin": "Begin",
-    "resume": "Continue the tale"
+    "resume": "Continue the tale",
+    "codeAlt": "Room code {{code}}",
+    "codeHelp": "Friends open {{site}} on their phones, tap Join a table and type this code."
   },
   "join": {
     "title": "Join",
@@ -437,14 +434,14 @@
   },
   "table": {
     "title": "Table screen",
-    "intro": "Show the scene on a TV or laptop. Type the room words to watch.",
+    "intro": "Show the scene on a TV or laptop. Type the room code to watch.",
     "watch": "Watch",
     "ttsOn": "Read aloud",
     "ttsOff": "Stop reading"
   },
   "about": {
     "title": "About",
-    "body": "Grimtable is a fantasy tabletop adventure for one evening. One device hosts; friends join by QR code. An AI game master writes the words and plays the people; the app keeps every number, so the story stays fair.",
+    "body": "Grimtable is a fantasy tabletop adventure for one evening. One device hosts; friends join with a 4-letter room code. An AI game master writes the words and plays the people; the app keeps every number, so the story stays fair.",
     "privacy": "No accounts and no server: devices talk directly over WebRTC. The host's OpenRouter key never leaves the host device.",
     "notAffiliated": "Not affiliated with or endorsed by Wizards of the Coast.",
     "kit": "Design kit"

@@ -33,7 +33,7 @@ export function Join() {
   useEffect(() => {
     // a returning player (same room, known name) rejoins without another tap
     const lj = lastJoin();
-    if (target && lj && lj.words === target.words && lj.secret === target.secret && savedName() && !started) start();
+    if (target && lj && lj.code === target.code && savedName() && !started) start();
   }, []); // eslint-disable-line
 
   if (!target) return null;
@@ -42,7 +42,7 @@ export function Join() {
     saveName(name || 'Wanderer');
     setStarted(true);
     setSlow(false);
-    void runtime.join(target.words, target.secret);
+    void runtime.join(target.code);
   }
 
   if (!started)
@@ -50,8 +50,8 @@ export function Join() {
       <main className="screen">
         <TopBar title={t('join.title')} onBack={() => go('')} />
         <div className="center-col pad">
-          <Sigil seed={target.words} size={170} spin />
-          <div className="room-words caps">{target.words.split('-').join(' · ')}</div>
+          <Sigil seed={target.code} size={170} spin />
+          <div className="room-code num">{target.code}</div>
           <Frame className="pad" style={{ width: '100%' }}>
             <label className="lbl" htmlFor="name">{t('join.name')}</label>
             <input id="name" className="field" autoFocus value={name} maxLength={24} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim() && start()} placeholder={t('join.namePh')} />
@@ -67,7 +67,7 @@ export function Join() {
       <main className="screen">
         <TopBar title={t('join.title')} onBack={() => { void runtime.leave(); go(''); }} />
         <div className="center-col pad">
-          <Sigil seed={target.words} size={200} spin className="searching" />
+          <Sigil seed={target.code} size={200} spin className="searching" />
           {!slow ? (
             <p className="center">{t('join.searching')}</p>
           ) : (

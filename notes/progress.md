@@ -5,7 +5,7 @@ Status of each phase from the build plan, with what was verified and what was no
 ## Phase 1 — DM core (headless) ✅
 - `src/dm/schema.ts` (Zod `DmTurn` + strict JSON Schema), `src/dm/prompt.ts` (system prompt v3 + layered user message), `src/dm/openrouter.ts` (SSE streaming, partial-JSON narration, one retry with the error appended, placeholder narration rejected).
 - Eval harness `scripts/dm-eval.ts` with the 14 scenarios in `tests/dm/scenarios.ts`.
-- **Result (v4, 3 runs, 48 beats):** schema-valid 100%; illegal effects 5.3% (all dropped by the engine; target < 3% not quite met); narration p95 77 words; TTFT p50 1.2 s; total p95 6.1 s; ~$0.0003/beat. Prompt v5 (3 runs): all scenarios 3/3 except 13 and 14, which were then fixed (engine-side stabilise, stricter X-card) and pass 3/3 in a targeted rerun. Full table in `docs/prompt-log.md`.
+- **Result (v4, 3 runs, 48 beats):** schema-valid 100%; illegal effects 5.3% (all dropped by the engine; target < 3% not quite met); narration p95 77 words; TTFT p50 1.2 s; total p95 6.1 s; ~$0.0003/beat. Prompt v5 (3 runs): all scenarios 3/3 except 13 and 14, which were then fixed (engine-side stabilise, stricter X-card) and pass 3/3 in a targeted rerun. Full table in `notes/prompt-log.md`.
 - Key only in `.env.local` (gitignored); `grep -r sk-or-v1` finds it nowhere else.
 
 ## Phase 2 — Rules engine, content format, saves ✅
@@ -21,10 +21,10 @@ Status of each phase from the build plan, with what was verified and what was no
 - Not done: Lighthouse accessibility audit.
 
 ## Phase 4 — Networking, lobby, resume ✅ (browser-tested, not on real phones)
-- Trystero Nostr + MQTT fallback, QR + three room words, typed-words fallback, snapshot/patch sync with `seq`, host loopback player, reconnect by `playerId`, IndexedDB autosave, Continue a table, wake lock.
+- Trystero Nostr + MQTT fallback, 4-letter room code (no look-alike letters), snapshot/patch sync with `seq`, host loopback player, reconnect by `playerId`, IndexedDB autosave, Continue a table, wake lock.
 - `scripts/multi.mjs`: host + 2 player contexts join over real public relays in < 4 s, and play through a combat.
-- `scripts/resume.mjs`: player reload rejoins their hero automatically; host reload restores the table and the player reconnects; Save and end → Continue → new room words → hero reclaimed, "Previously…" card shown.
-- Not done: 8 simultaneous contexts; two real phones on Wi-Fi by QR.
+- `scripts/resume.mjs`: player reload rejoins their hero automatically; host reload restores the table and the player reconnects; Save and end → Continue → new room code → hero reclaimed, "Previously…" card shown.
+- Not done: 8 simultaneous contexts; two real phones on the same Wi-Fi.
 
 ## Phase 5 — Game UI ✅
 - Game screen (scene plate with mood tint + tokens, story feed with typewriter, NPC lines, roll chips, effect toasts), composer (Say/Do/Ask, chips, combat actions, target picker), roll modal with shake-to-roll, Hero/Party/Map/Journal tabs, GM panel, X-card, epilogue with shareable chronicle image, table/spectator screen with read-aloud.

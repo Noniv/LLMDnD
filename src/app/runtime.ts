@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { HostEngine, LoopbackTransport, type SaveFile } from '../host/engine';
 import { callDmWithRetry, callText, DEFAULT_MODEL, DEFAULT_PROVIDER } from '../dm/openrouter';
 import { campaignById } from '../content';
-import { ClientRoom, HostRoom, newRoomSecret, newRoomWords, type RelaySettings } from '../net/room';
+import { ClientRoom, HostRoom, newRoomCode, type RelaySettings } from '../net/room';
 import { APP_VERSION, type ClientMsg } from '../net/protocol';
 import type { Settings } from '../game/types';
 import { useClient } from './store';
@@ -44,19 +44,18 @@ export function getRelay(): RelaySettings {
 }
 export function setRelay(r: RelaySettings) { LS.set('gt.relay', JSON.stringify(r)); }
 
-type ActiveHost = { saveId: string; words: string; secret: string; campaignId: string };
-export const lastJoin = (): { words: string; secret?: string } | null => { try { return JSON.parse(LS.get('gt.lastJoin') ?? 'null'); } catch { return null; } };
-export const activeHost = (): ActiveHost | null => { try { return JSON.parse(LS.get('gt.activeHost') ?? 'null'); } catch { return null; } };
+type ActiveHost = { saveId: string; code: string; campaignId: string };
+export const lastJoin = (): { code: string } | null => { try { const j = JSON.parse(LS.get('gt.lastJoin') ?? 'null'); return j?.code ? j : null; } catch { return null; } };
+export const activeHost = (): ActiveHost | null => { try { const j = JSON.parse(LS.get('gt.activeHost') ?? 'null'); return j?.code ? j : null; } catch { return null; } };
 
 class Runtime {
   engine: HostEngine | null = null;
   hostRoom: HostRoom | null = null;
   clientRoom: ClientRoom | null = null;
-  words = '';
-  secret = '';
+  code = '';
   private wake: WakeLockSentinel | null = null;
 
-  async startHost(o: { campaignId: string; settings: Settings; resume?: SaveFile; words?: string; secret?: string }) {
+  async startHost(o: { campaignId: string; settings: Settings; resume?: SaveFile; code?: string }) {
     await this.leave();
     const campaign = campaignById(o.campaignId);
     if (!campaign) throw new Error('unknown campaign');
@@ -76,9 +75,8 @@ class Runtime {
     });
     this.engine = engine;
     (window as unknown as { __gt?: unknown }).__gt = engine; // debug handle
-    this.words = o.words ?? newRoomWords();
-    this.secret = o.secret ?? newRoomSecret();
-    LS.set('gt.activeHost', JSON.stringify({ saveId: engine.saveId, words: this.words, secret: this.secret, campaignId: o.campaignId } satisfies ActiveHost));
+    this.code = o.code ?? newRoomCode();
+    LS.set('gt.activeHost', JSON.stringify({ saveId: engine.saveId, code: this.code, campaignId: o.campaignId } satisfies ActiveHost));
 
     // host's own player UI over the loopback (same protocol, no network hop)
     const loop = new LoopbackTransport();
@@ -90,10 +88,10 @@ class Runtime {
     send(this.hello());
 
     // network
-    this.hostRoom = new HostRoom(this.words, this.secret, getRelay());
+    this.hostRoom = new HostRoom(this.code, getRelay());
     void this.hostRoom.open((t) => engine.attach(t)).catch((e) => console.warn('room failed', e));
     void this.keepAwake();
-    return { words: this.words, secret: this.secret };
+    return { code: this.code };
   }
 
   hello(spectator = false): ClientMsg {
@@ -101,16 +99,15 @@ class Runtime {
   }
 
   private joining = '';
-  async join(words: string, secret: string | undefined, spectator = false) {
-    const id = `${words}.${secret ?? ''}`;
+  async join(code: string, spectator = false) {
+    const id = code;
     if (this.joining === id) return; // StrictMode / double tap
     this.joining = id;
     await this.leave(false); // must finish before the new room opens, or it closes it
     useClient.getState().reset();
     useClient.setState({ conn: 'searching' });
     const room = new ClientRoom(
-      words,
-      secret,
+      code,
       () => this.hello(spectator),
       (m) => useClient.getState().onHost(m),
       (s) => {
@@ -119,10 +116,10 @@ class Runtime {
       },
     );
     this.clientRoom = room;
-    LS.set('gt.lastJoin', JSON.stringify({ words, secret }));
+    LS.set('gt.lastJoin', JSON.stringify({ code }));
     useClient.setState({ sender: (m) => room.send(m) });
     room.open();
-    this.words = words;
+    this.code = code;
     void this.keepAwake();
   }
 

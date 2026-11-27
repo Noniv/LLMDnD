@@ -1,6 +1,6 @@
 // Reconnect + resume checks over real signalling:
 // 1) player reload rebinds their hero  2) host reload restores the table, player reconnects
-// 3) Save and end for tonight → Continue → new room words → player reclaims hero automatically.
+// 3) Save and end for tonight → Continue → new room code → player reclaims hero automatically.
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,7 +23,7 @@ const mk = async (name) => {
   await p.evaluate((n) => { localStorage.setItem('gt.name', n); localStorage.setItem('gt.sound', 'off'); localStorage.setItem('gt.uiLang', 'en'); }, name);
   return p;
 };
-const linkOf = (h) => h.evaluate(() => { const ah = JSON.parse(localStorage.getItem('gt.activeHost')); return `/#j=${ah.words}.${ah.secret}`; });
+const linkOf = (h) => h.evaluate(() => `/#j=${JSON.parse(localStorage.getItem('gt.activeHost')).code}`);
 const beats = (p) => p.locator('.beat-card-wrap').count();
 const waitIdle = (p, n) => p.waitForFunction((k) => document.querySelectorAll('.beat-card-wrap').length >= k && !document.querySelector('.streaming'), n, { timeout: 90000 });
 
@@ -92,7 +92,7 @@ log(`2) host reload restored ${restoredBeats}/${beatsBefore} cards; player recon
 await host.screenshot({ path: join(out, 'host-restored.png') });
 await pl.screenshot({ path: join(out, 'player-after-host-reload.png') });
 
-// 3) save and end → continue → new words
+// 3) save and end → continue → new code
 await waitIdle(host, restoredBeats);
 await host.locator('.crown').click();
 await host.locator('.gm-grid ~ .row-gap .btn').nth(1).click(); // Save and end for tonight
@@ -101,7 +101,7 @@ await host.locator('.landing-actions .btn').nth(1).click(); // Continue a table
 await host.waitForSelector('.save-card');
 await host.screenshot({ path: join(out, 'continue.png') });
 await host.locator('.save-card .btn.primary').first().click();
-await host.waitForSelector('.qr-block');
+await host.waitForSelector('.code-block');
 const link2 = await linkOf(host);
 results.newWords = link2 !== link1;
 await pl.goto(URL + link2.slice(1));
@@ -111,7 +111,7 @@ await pl.waitForSelector('.game, .hero-card', { timeout: 60000 });
 await pl.waitForTimeout(2000);
 const reclaimed = await pl.evaluate(() => !!document.querySelector('.game') || !!document.querySelector('.hero-card.mine'));
 results.reclaimed = reclaimed;
-log(`3) new words ${link2} (different: ${results.newWords}); hero reclaimed: ${reclaimed}`);
+log(`3) new code ${link2} (different: ${results.newWords}); hero reclaimed: ${reclaimed}`);
 const prevCard = await host.evaluate(() => window.__gt.state.feed.some((f) => f.kind === 'previously'));
 results.previously = prevCard;
 log('previously card present:', prevCard);

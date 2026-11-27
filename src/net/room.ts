@@ -1,4 +1,5 @@
-// Trystero rooms: Nostr first, MQTT fallback after 8 s. Host-authoritative messaging.
+// Trystero rooms keyed by a 4-letter room code: Nostr first, MQTT fallback after 8 s.
+// Browsers find each other through public relays using only the code, then talk directly.
 import { joinRoom as joinNostr } from 'trystero';
 import type { Room } from 'trystero';
 import type { ClientMsg, HostMsg, HostTransport } from './protocol';
@@ -6,38 +7,25 @@ import type { ClientMsg, HostMsg, HostTransport } from './protocol';
 export const APP_ID = 'grimtable-v1';
 const FALLBACK_AFTER_MS = 8000;
 
-const W1 = ['ash', 'bone', 'brine', 'cinder', 'crow', 'dusk', 'ember', 'fen', 'gloam', 'grave', 'hollow', 'iron', 'lantern', 'moth', 'night', 'oak', 'pale', 'raven', 'rune', 'salt', 'shade', 'silver', 'thorn', 'tide', 'veil', 'wax', 'wick', 'wolf', 'yew', 'black', 'cold', 'grim'];
-const W2 = ['bell', 'blade', 'candle', 'chalice', 'crown', 'eye', 'flask', 'hound', 'key', 'mask', 'moon', 'oath', 'owl', 'raven', 'ring', 'rose', 'serpent', 'sigil', 'skull', 'spire', 'star', 'stone', 'sword', 'tome', 'veil', 'wraith', 'wyrm', 'bat', 'hare', 'toad', 'nail', 'lamp'];
-const W3 = ['abbey', 'barrow', 'bog', 'chapel', 'crypt', 'fen', 'gate', 'grove', 'hall', 'keep', 'marsh', 'mire', 'moor', 'quay', 'road', 'shrine', 'tomb', 'tower', 'vault', 'well', 'wood', 'cairn', 'cliff', 'ford', 'hill', 'inn', 'lane', 'mill', 'pit', 'rock', 'vale', 'yard'];
+/** No look-alike letters (no I, L, O): 23^4 ≈ 280k rooms. */
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+export const CODE_LEN = 4;
 
-function pick(list: string[]) {
-  const b = new Uint32Array(1);
+export function newRoomCode(): string {
+  const b = new Uint32Array(CODE_LEN);
   crypto.getRandomValues(b);
-  return list[b[0] % list.length];
+  return Array.from(b, (x) => CODE_ALPHABET[x % CODE_ALPHABET.length]).join('');
 }
-export function newRoomWords() {
-  return `${pick(W1)}-${pick(W2)}-${pick(W3)}`;
+/** Uppercases, strips spaces/dashes; returns null unless it is a valid 4-letter code. */
+export function normaliseCode(input: string): string | null {
+  const c = input.toUpperCase().replace(/[^A-Z]/g, '');
+  return c.length === CODE_LEN && [...c].every((ch) => CODE_ALPHABET.includes(ch)) ? c : null;
 }
-export function newRoomSecret() {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  return Array.from({ length: 4 }, () => pick(abc.split(''))).join('');
-}
-/** Typed-words fallback: password derived from the words (less private, no long codes). */
-export function passwordFor(words: string, secret?: string) {
-  return secret ? `gt:${words}:${secret}` : `gt:${words}:typed`;
-}
-export function normaliseWords(input: string): string | null {
-  const parts = input.toLowerCase().trim().split(/[\s\-_.,]+/).filter(Boolean);
-  if (parts.length !== 3) return null;
-  return parts.join('-');
-}
-export function joinLink(words: string, secret: string) {
-  const base = location.href.split('#')[0];
-  return `${base}#j=${words}.${secret}`;
-}
-export function parseJoinHash(hash: string): { words: string; secret?: string } | null {
-  const m = hash.match(/[#&]j=([a-z]+-[a-z]+-[a-z]+)(?:\.([A-Za-z0-9]+))?/);
-  return m ? { words: m[1], secret: m[2] } : null;
+/** Internal route for a room (used for reload / auto-rejoin), e.g. #j=KXQR. */
+export function parseJoinHash(hash: string): { code: string } | null {
+  const m = hash.match(/[#&]j=([A-Za-z]{4})\b/);
+  const code = m ? normaliseCode(m[1]) : null;
+  return code ? { code } : null;
 }
 
 export type RelaySettings = { turnUrl?: string; turnUser?: string; turnCred?: string };
@@ -47,27 +35,27 @@ function rtcConfig(r?: RelaySettings): RTCConfiguration {
   if (r?.turnUrl) ice.push({ urls: r.turnUrl, username: r.turnUser, credential: r.turnCred });
   return { iceServers: ice };
 }
+const roomConfig = (code: string, relay?: RelaySettings) => ({ appId: APP_ID, identity: 'none' as const, password: `gt-${code}`, rtcConfig: rtcConfig(relay) });
+const roomId = (code: string) => `room-${code}`;
 
-async function joinMqtt(cfg: Parameters<typeof joinNostr>[0], roomId: string): Promise<Room> {
+async function joinMqtt(cfg: ReturnType<typeof roomConfig>, id: string): Promise<Room> {
   const mod = await import('@trystero-p2p/mqtt');
-  return mod.joinRoom(cfg as never, roomId) as unknown as Room;
+  return mod.joinRoom(cfg as never, id) as unknown as Room;
 }
 
 /** Host side: one transport per strategy (Nostr + MQTT), both attached to the engine. */
 export class HostRoom {
   rooms: Room[] = [];
-  constructor(private words: string, private secret: string, private relay?: RelaySettings) {}
+  constructor(private code: string, private relay?: RelaySettings) {}
   async open(onTransport: (t: HostTransport) => void) {
-    const cfg = { appId: APP_ID, password: passwordFor(this.words, this.secret), rtcConfig: rtcConfig(this.relay) };
-    const typedCfg = { appId: APP_ID, password: passwordFor(this.words), rtcConfig: rtcConfig(this.relay) };
+    const cfg = roomConfig(this.code, this.relay);
     const add = (room: Room) => {
       this.rooms.push(room);
       onTransport(roomTransport(room));
     };
-    add(joinNostr(cfg, this.words));
-    add(joinNostr(typedCfg, this.words + '-typed'));
+    add(joinNostr(cfg, roomId(this.code)));
     try {
-      add(await joinMqtt(cfg, this.words));
+      add(await joinMqtt(cfg, roomId(this.code)));
     } catch (e) {
       console.warn('MQTT strategy unavailable', e);
     }
@@ -92,19 +80,17 @@ function roomTransport(room: Room): HostTransport {
 /** Client side: join, say hello to every peer that appears; the host answers with a snapshot. */
 export class ClientRoom {
   private rooms: Room[] = [];
-  private sends: ((m: ClientMsg) => void)[] = [];
   private hostPeer?: { room: Room; peer: string; send: (m: ClientMsg) => void };
   private fallbackTimer?: ReturnType<typeof setTimeout>;
-  constructor(private words: string, private secret: string | undefined, private hello: () => ClientMsg, private onHost: (m: HostMsg) => void, private onStatus: (s: 'searching' | 'connected' | 'lost') => void) {}
+  constructor(private code: string, private hello: () => ClientMsg, private onHost: (m: HostMsg) => void, private onStatus: (s: 'searching' | 'connected' | 'lost') => void) {}
 
   open() {
-    const cfg = { appId: APP_ID, password: passwordFor(this.words, this.secret), rtcConfig: rtcConfig() };
-    const roomId = this.secret ? this.words : this.words + '-typed';
-    this.attach(joinNostr(cfg, roomId));
+    const cfg = roomConfig(this.code);
+    this.attach(joinNostr(cfg, roomId(this.code)));
     this.fallbackTimer = setTimeout(async () => {
       if (this.hostPeer) return;
       try {
-        if (this.secret) this.attach(await joinMqtt(cfg, roomId));
+        this.attach(await joinMqtt(cfg, roomId(this.code)));
       } catch (e) {
         console.warn('MQTT fallback failed', e);
       }
@@ -132,7 +118,6 @@ export class ClientRoom {
       }
       if (this.hostPeer && this.hostPeer.peer === ctx.peerId && this.hostPeer.room === room) this.onHost(data);
     });
-    this.sends.push((m) => void c2h.send(m as never).catch(() => {}));
   }
 
   send(m: ClientMsg) {

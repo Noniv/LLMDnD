@@ -11,11 +11,11 @@
     "host": "Załóż stół",
     "continue": "Wróć do stołu",
     "join": "Dołącz do stołu",
-    "typeWords": "Wpisz trzy słowa pokoju",
     "go": "Dalej",
-    "scanHint": "Albo zeskanuj aparatem kod QR z ekranu gospodarza.",
     "about": "O grze",
-    "tableScreen": "Ekran stołu"
+    "tableScreen": "Ekran stołu",
+    "typeCode": "Kod pokoju",
+    "codeHint": "Poproś gospodarza o 4-literowy kod z jego ekranu."
   },
   "pick": {
     "title": "Wybierz opowieść"
@@ -25,11 +25,6 @@
     "noTable": "Na tym urządzeniu nie ma otwartego stołu.",
     "restore": "Przywróć ostatni stół",
     "pickYours": "Twój bohater (gospodarz też gra)",
-    "copy": "Kopiuj link",
-    "copied": "Skopiowano link",
-    "share": "Udostępnij",
-    "shareText": "Dołącz do mojego Grimtable",
-    "qrAlt": "Kod QR do dołączenia do stołu",
     "wifiHint": "Najlepiej łączy się wszystkich w tej samej sieci Wi-Fi. Trzymaj ten ekran na wierzchu.",
     "seats": "Miejsca",
     "empty": "wolne",
@@ -41,7 +36,9 @@
     "heroesReady_many": "{{count}} bohaterów przy stole",
     "heroesReady_other": "{{count}} bohaterów przy stole",
     "begin": "Zaczynamy",
-    "resume": "Kontynuuj opowieść"
+    "resume": "Kontynuuj opowieść",
+    "codeAlt": "Kod pokoju {{code}}",
+    "codeHelp": "Znajomi otwierają {{site}} na telefonach, wybierają „Dołącz do stołu” i wpisują ten kod."
   },
   "join": {
     "title": "Dołącz",
@@ -441,14 +438,14 @@
   },
   "table": {
     "title": "Ekran stołu",
-    "intro": "Pokaż scenę na telewizorze lub laptopie. Wpisz słowa pokoju, by oglądać.",
+    "intro": "Pokaż scenę na telewizorze lub laptopie. Wpisz kod pokoju, by oglądać.",
     "watch": "Oglądaj",
     "ttsOn": "Czytaj na głos",
     "ttsOff": "Przestań czytać"
   },
   "about": {
     "title": "O grze",
-    "body": "Grimtable to przygoda fantasy przy stole na jeden wieczór. Jedno urządzenie jest gospodarzem; znajomi dołączają przez kod QR. Mistrz gry AI pisze słowa i odgrywa postacie, a aplikacja pilnuje każdej liczby, więc opowieść pozostaje uczciwa.",
+    "body": "Grimtable to przygoda fantasy przy stole na jeden wieczór. Jedno urządzenie jest gospodarzem; znajomi dołączają 4-literowym kodem pokoju. Mistrz gry AI pisze słowa i odgrywa postacie, a aplikacja pilnuje każdej liczby, więc opowieść pozostaje uczciwa.",
     "privacy": "Bez kont i bez serwera: urządzenia łączą się bezpośrednio przez WebRTC. Klucz OpenRouter gospodarza nigdy nie opuszcza jego urządzenia.",
     "notAffiliated": "Brak powiązań z Wizards of the Coast i ich poparcia.",
     "kit": "Zestaw projektowy"

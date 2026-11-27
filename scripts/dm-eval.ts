@@ -107,6 +107,6 @@ const summary = {
 };
 console.log('\nSUMMARY', JSON.stringify(summary, null, 2));
 writeFileSync(join(outDir, `summary-${LABEL}-${Date.now()}.json`), JSON.stringify({ summary, rows }, null, 2));
-const log = join(root, 'docs', 'prompt-log.md');
+const log = join(root, 'notes', 'prompt-log.md');
 if (!existsSync(log)) writeFileSync(log, '# Prompt log\n\n| label | date | temp | reasoning | beats | schema-valid | illegal effects | words p95 | TTFT p50 ms | total p95 ms | in tok | out tok | $/beat | rolls/beat | scenarios (pass/runs) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n');
 appendFileSync(log, `| ${summary.label} | ${summary.date.slice(0, 16)} | ${TEMP} | ${REASONING} | ${summary.beats} | ${summary.schemaValid} | ${summary.illegalEffects} | ${summary.wordsP95} | ${summary.ttftP50} | ${summary.totalP95} | ${summary.avgIn} | ${summary.avgOut} | ${summary.costPerBeat} | ${summary.rollsPerBeat} | ${Object.entries(summary.scenarios).map(([k, v]) => `${k}:${v}`).join(' ')} |\n`);
